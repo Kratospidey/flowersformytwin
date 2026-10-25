@@ -18,7 +18,8 @@ import kk_double_berry from './kk/double-berry.png';
 import kk_deep_matcha from './kk/deep-matcha.png';
 import kk_strawberry from './kk/strawberry.png';
 import kk_golden from './kk/golden.png';
-const PACKS: Record<string, string> = { 'Dark': kk_dark, 'Orange': kk_orange, 'Baskin Robbins': kk_baskin_robbins, 'Wheat Biscuit': kk_wheat_biscuit, 'Gateau Chocolat': kk_gateau_chocolat, 'Double Berry': kk_double_berry, 'Deep Matcha': kk_deep_matcha, 'Strawberry': kk_strawberry, 'Golden': kk_golden };
+import kk_cheesecake from './kk/cheesecake.png';
+const PACKS: Record<string, string> = { 'Cheesecake': kk_cheesecake, 'Dark': kk_dark, 'Orange': kk_orange, 'Baskin Robbins': kk_baskin_robbins, 'Wheat Biscuit': kk_wheat_biscuit, 'Gateau Chocolat': kk_gateau_chocolat, 'Double Berry': kk_double_berry, 'Deep Matcha': kk_deep_matcha, 'Strawberry': kk_strawberry, 'Golden': kk_golden };
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -191,8 +192,8 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const packUrl = PACKS[f[0]];
     let bw = BW, bh = BH, bd = BD;
-    let packTex: THREE.Texture | null = null;
-    if (packUrl) { packTex = new THREE.TextureLoader().load(packUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; }); bw = 0.9; bh = 0.66; bd = 0.04; }
+    let packTex: THREE.Texture | null = null; let planeRef: THREE.Mesh | null = null;
+    if (packUrl) { packTex = new THREE.TextureLoader().load(packUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const im = t.image as HTMLImageElement; if (planeRef) planeRef.scale.y = (1.3 * im.height / im.width) / 0.66; }); bw = 1.3; bh = 0.9; bd = 0.04; }
     const yv = d.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.9, 0)).normalize();
     const center = DOME.clone().addScaledVector(d, KR);
     const bottom = center.clone().addScaledVector(yv, -bh / 2);
@@ -200,7 +201,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     group.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 20, 0.022, 6, false), stickMat));
     const tex = packTex ?? wrapperTex(f);
     const wrap = new THREE.MeshStandardMaterial({ map: tex, roughness: packTex ? 0.4 : 0.28, metalness: packTex ? 0.0 : 0.15, transparent: !!packTex, alphaTest: packTex ? 0.5 : 0, side: packTex ? THREE.DoubleSide : THREE.FrontSide });
-    const bar = packTex ? new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), wrap) : new THREE.Mesh(barGeo, [foil, foil, foil, foil, wrap, wrap]);
+    const bar = packTex ? (planeRef = new THREE.Mesh(new THREE.PlaneGeometry(bw, 0.66), wrap)) : new THREE.Mesh(barGeo, [foil, foil, foil, foil, wrap, wrap]);
     const y = yv; const out = new THREE.Vector3(d.x * 0.6, 0, d.z * 0.6 + 1.0); const z = out.clone().addScaledVector(y, -out.dot(y)).normalize(); const x = new THREE.Vector3().crossVectors(y, z).normalize();
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
     bar.quaternion.copy(q); bar.position.copy(center);
@@ -234,14 +235,14 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
     const portrait = camera.aspect < 1;
-    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); return; }
+    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = 0.6; return; }
     if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.8, 0, 0); kit.position.set(2.6, 0, 0); mixed.scale.setScalar(1.0); }
     const H = portrait ? 10.6 : 5.6, W = portrait ? 5.0 : 12.0;
     const dist = Math.max(H / (2 * 0.344), W / (2 * 0.344 * camera.aspect)) * 1.04;
     const dirv = camera.position.clone().sub(controls.target); if (dirv.lengthSq() < 0.01) dirv.set(0, 0.2, 1);
     camera.position.copy(controls.target).add(dirv.normalize().multiplyScalar(dist));
     camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()];
-    ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio()));
+    ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = 0.2;
   };
   camera.position.set(0, 1.0, 12); resize(); window.addEventListener('resize', resize);
 

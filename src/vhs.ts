@@ -28,7 +28,7 @@ export const VHSShader = {
       c.g=texture2D(tDiffuse,uv).g;
       c.b=texture2D(tDiffuse,uv-vec2(ca,0.0)).b;
       vec3 bleed=texture2D(tDiffuse,uv+vec2(0.004,0.0)).rgb*0.5+texture2D(tDiffuse,uv-vec2(0.004,0.0)).rgb*0.5;
-      c=mix(c,bleed,0.28);
+      c=mix(c,bleed,0.15);
       // tape tone: soft desat, warm lift
       float l=dot(c,vec3(0.299,0.587,0.114));
       c=mix(vec3(l),c,1.06);
