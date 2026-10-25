@@ -115,9 +115,10 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3 };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sv = variant !== 'a';
+  const sv = variant === 'b' || variant === 'c';
+  const grow = variant === 'a' || variant === 'd';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -163,9 +164,10 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const { makeLily, makeTulip } = makeFlowerKit();
+  const { makeLily, makeTulip, makeLotus } = makeFlowerKit();
 
   // ---- mixed bouquet: roses, tulips, lilies ----
+  const buildMixed = (mixed: THREE.Group, forced?: 'lotus' | 'lily') => {
   const mDirs = sv ? dirsFor([[0, 1], [0.55, 6], [1.05, 9]]) : dirsFor([[0, 1], [0.5, 5], [0.98, 8], [1.4, 10]]);
   const roseCols = [0xc8102e, 0xee5f9a, 0xf2c014, 0xa98ad8, 0xee6a0c, 0xf4efe4, 0x7c0f2e, 0xf2a07e, 0x8cc84f];
   const tulCols = [0xe8203c, 0xff8fb8, 0xffc720, 0xff7a1a, 0xb06ad6, 0xfff0e0];
@@ -173,16 +175,17 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length];
+    const kind = forced ?? (variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
+    const head = kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
+    if (kind === 'lotus') head.scale.setScalar(0.66);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
-    blooms.push({ pivot, delay: 0.2 + i * (variant === 'a' ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone() });
+    blooms.push({ pivot, delay: 0.2 + i * (grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone() });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
@@ -191,8 +194,10 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     for (let k = 0; k < (sv ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
       for (let q = 0; q < 9 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
-    inst.count = c; grp.add(inst); blooms.push({ pivot, delay: variant === 'a' ? 1.5 : 1.0, seed: 77, grow: true } as Bloom); }
+    inst.count = c; grp.add(inst); blooms.push({ pivot, delay: grow ? 1.5 : 1.0, seed: 77, grow: true } as Bloom); }
   const tw = makeCoquetteWrap(); tw.position.set(0, -1.85, 0); mixed.add(tw);
+  };
+  if (variant === 'd') { buildMixed(mixed, 'lotus'); buildMixed(kit, 'lily'); } else buildMixed(mixed);
 
   // ---- KitKat bouquet ----
   const kDirs = dirsFor([[0, 1], [0.45, 6], [0.9, 10], [1.28, 8]]);
@@ -201,7 +206,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const BW = 0.5, BH = 0.95, BD = 0.075;
   const barGeo = new THREE.BoxGeometry(BW, BH, BD), crimpGeo = new THREE.BoxGeometry(BW, 0.06, BD * 0.6);
   const KR = 1.75;
-  kDirs.forEach((d, i) => {
+  (variant === 'd' ? [] : kDirs).forEach((d, i) => {
     const f = FLAVORS[i % FLAVORS.length];
     const pivot = new THREE.Group(); pivot.position.copy(base); kit.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
@@ -222,9 +227,9 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     bar.quaternion.copy(q); bar.position.copy(center);
     if (!packTex) [-1, 1].forEach((s) => { const cr = new THREE.Mesh(crimpGeo, foil); cr.position.set(0, s * (BH / 2), 0); bar.add(cr); });
     group.add(bar);
-    blooms.push({ pivot, delay: 0.3 + i * (variant === 'a' ? 0.1 : 0.07), seed: 40 + i, grow: true } as Bloom);
+    blooms.push({ pivot, delay: 0.3 + i * (grow ? 0.1 : 0.07), seed: 40 + i, grow: true } as Bloom);
   });
-  const tw2 = makeCoquetteWrap(0xf2536f, 0xfff3f6); tw2.position.set(0, -1.85, 0); kit.add(tw2);
+  if (variant !== 'd') { const tw2 = makeCoquetteWrap(0xf2536f, 0xfff3f6); tw2.position.set(0, -1.85, 0); kit.add(tw2); }
 
   // glow + sparkles
   const mkTex = (inner: string, outer: string) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
@@ -266,7 +271,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const t = opts.freezeAt ?? (reduce ? 99 : (now - t0) / 1000);
     mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
     blooms.forEach((b, i) => {
-      if (variant === 'a' && (b.head || b.grow)) {
+      if (grow && (b.head || b.grow)) {
         const p = Math.min(1, Math.max(0, (t - b.delay) / 1.4)); const gy = Math.max(0.001, 1 - Math.pow(1 - p, 3)); const gx = Math.max(0.001, Math.min(1, p * 3));
         b.pivot.scale.set(gx, gy, gx);
         if (b.head && b.hs) { const ho = Math.max(0.001, elastic((t - b.delay - 0.95) / 1.5)); b.head.scale.copy(b.hs).multiplyScalar(ho); }
@@ -276,7 +281,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     });
     world.rotation.y = Math.sin(t * 0.35) * 0.1 * (1 - ease((t - 8) / 2));
     controls.update(); vhs.uniforms.time.value = opts.freezeAt ? 3.7 : now / 1000; composer.render();
-    if (t > (variant === 'a' ? 5.2 : 4.2) && !done) { done = true; onDone(); }
+    if (t > (grow ? 5.2 : 4.2) && !done) { done = true; onDone(); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

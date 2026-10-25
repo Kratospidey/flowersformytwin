@@ -27,6 +27,27 @@ export const tulipTex = () => tex((g, w, h) => {
   g.fillStyle = fl; g.fillRect(0, 0, w, h * 0.8);
 });
 
+export const lotusTex = (tipHex: string, baseHex: string) => tex((g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, tipHex); gr.addColorStop(0.45, '#ffc3d9'); gr.addColorStop(1, baseHex);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(190,70,120,0.28)'; g.lineWidth = 1.4;
+  for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(w / 2 + i * 3, h); g.quadraticCurveTo(w / 2 + i * 13, h * 0.5, w / 2 + i * 5, h * 0.04); g.stroke(); }
+  const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(255,255,255,0.25)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,0.2)');
+  g.fillStyle = sh; g.fillRect(0, 0, w, h);
+});
+export function lotusPetalGeo(L: number, W: number, cup: number, curl: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 12, 24);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    const prof = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.7))), 0.6);
+    const w = W * (0.12 + 0.88 * prof) * (v > 0.93 ? 1 - (v - 0.93) * 6 : 1);
+    const z = -cup * W * e * e * (0.5 + v) + curl * Math.pow(v, 3) * L;
+    p.setXYZ(i, (u - 0.5) * 2 * w, v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+
 export function lilyPetalGeo(L: number, W: number, curl: number) {
   const g = new THREE.PlaneGeometry(1, 1, 14, 30);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -88,5 +109,26 @@ export function makeFlowerKit() {
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0x4c7a32, roughness: 0.6 })); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  return { makeLily, makeTulip };
+  const lotusMats: Record<string, THREE.MeshStandardMaterial> = {};
+  const lotusMat = (k: string, tip: string, base: string) => lotusMats[k] ??= new THREE.MeshStandardMaterial({ map: lotusTex(tip, base), roughness: 0.38, side: THREE.DoubleSide, emissive: new THREE.Color(0xff7aa8), emissiveIntensity: 0.05 });
+  const lotusGeos = [lotusPetalGeo(1.0, 0.27, 0.6, -0.35), lotusPetalGeo(0.92, 0.25, 0.8, -0.2), lotusPetalGeo(0.78, 0.22, 1.0, -0.1)];
+  const pod = new THREE.MeshStandardMaterial({ color: 0xe9c93a, roughness: 0.55 });
+  const makeLotus = (deep = false) => {
+    const head = new THREE.Group();
+    const m = deep ? lotusMat('d', '#ff3d8a', '#ffe9f1') : lotusMat('p', '#ff8fbe', '#fff6f2');
+    const rings: [number, number, number, number, number][] = [[7, 0.95, 0, 0, 0], [7, 0.68, 1, 0.45, 0.0], [6, 0.42, 1, 0.2, 0.05], [5, 0.2, 2, 0.5, 0.1]];
+    rings.forEach(([n, tl, gi, off, lift], ri) => {
+      for (let q = 0; q < n; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / n) * Math.PI * 2 + ri * 0.4 + off;
+        const tilt = new THREE.Group(); tilt.position.set(0, lift * 0.3, 0.04 + 0.03 * ri); tilt.rotation.x = tl;
+        const mesh = new THREE.Mesh(lotusGeos[gi], m); mesh.scale.set(1, 0.95 - ri * 0.03, 1); tilt.add(mesh); piv.add(tilt); head.add(piv);
+      }
+    });
+    const seed = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.1, 14), pod); seed.position.y = 0.2; head.add(seed);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.1, 14), new THREE.MeshStandardMaterial({ color: 0xb9d36a, roughness: 0.7 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.255; head.add(top);
+    for (let s = 0; s < 22; s++) { const a = (s / 22) * Math.PI * 2; const r = 0.13 + 0.06 * (s % 2);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.2, 4), pod); st.position.set(Math.sin(a) * r, 0.2, Math.cos(a) * r); st.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); head.add(st); }
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus };
 }
