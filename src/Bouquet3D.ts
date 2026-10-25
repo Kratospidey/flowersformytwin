@@ -23,7 +23,7 @@ const COLORS: number[] = [
   0x8cc84f, // green
 ];
 
-function petalGeometry(L: number, W: number, cup: number, curl: number, pointy = 0) {
+export function petalGeometry(L: number, W: number, cup: number, curl: number, pointy = 0) {
   const g = new THREE.PlaneGeometry(1, 1, 14, 16);
   const pos = g.attributes.position as THREE.BufferAttribute;
   const cols: number[] = [];
@@ -156,13 +156,13 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   // baby's breath filler: wiry sprays tucked between the roses
   const fillPivot = new THREE.Group(); fillPivot.position.copy(base); world.add(fillPivot);
   const fillGroup = new THREE.Group(); fillGroup.position.copy(base).multiplyScalar(-1); fillPivot.add(fillGroup);
-  const fillN = 800;
-  const filler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), fillN);
+  const fillN = 640;
+  const filler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.026, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), fillN);
   const fpos: THREE.Vector3[] = [];
   const wireMat = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.8 });
   const fcols = [0xffffff, 0xffffff, 0xffffff, 0xffe8f2, 0xe6dcff, 0xfff7d0];
   const centers: THREE.Vector3[] = [];
-  for (let c = 0; c < 85; c++) {
+  for (let c = 0; c < 68; c++) {
     const th = Math.random() * 1.5, ph = Math.random() * Math.PI * 2, rr = R - 0.05 + Math.random() * 0.55;
     const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
     centers.push(ctr);
@@ -237,6 +237,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   hGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3)); hGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
   const hearts = new THREE.Points(hGeo, new THREE.PointsMaterial({ size: 0.26, map: heartTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, alphaTest: 0.2 }));
   scene.add(hearts);
+  if (window.matchMedia('(pointer: coarse)').matches) { bokeh.visible = false; sparkles.visible = false; hearts.visible = false; }
 
   // ---------- controls + picking ----------
   const controls = new OrbitControls(camera, canvas);
@@ -265,8 +266,8 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
       const f = fall[fallIdx++ % fall.length];
       (f.m.material as THREE.MeshStandardMaterial).color.setHex(ro.color);
       f.m.position.copy(wp).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.2) * 0.3, (Math.random() - 0.5) * 0.4));
-      f.v.set((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9);
-      f.spin.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      f.v.set((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.45, (Math.random() - 0.5) * 0.5);
+      f.spin.set(Math.random() * 1.2, Math.random() * 1.2, Math.random() * 1.2);
       f.m.scale.setScalar(1); f.m.visible = true; f.born = tNow;
     }
   };
@@ -344,10 +345,10 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     greenLeaves.forEach((gl, i) => { const gg = ease((t - 2.2 - i * 0.05) / 1.2); gl.m.scale.setScalar(Math.max(0.001, gg * 0.9)); });
     glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.3); glow2.material.opacity = 0.7 + 0.3 * Math.sin(t * 0.9 + 2);
     { const bp = bkGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < BK; i++) { bp.setY(i, ((bkPos[i * 3 + 1] + 3.5 + t * (0.1 + (i % 5) * 0.03)) % 7) - 3.5); bp.setX(i, bkPos[i * 3] + Math.sin(t * 0.5 + bkSeed[i]) * 0.3); }
+      for (let i = 0; i < BK; i++) { bp.setY(i, ((bkPos[i * 3 + 1] + 3.5 + t * (0.04 + (i % 5) * 0.012)) % 7) - 3.5); bp.setX(i, bkPos[i * 3] + Math.sin(t * 0.5 + bkSeed[i]) * 0.3); }
       bp.needsUpdate = true; (bokeh.material as THREE.PointsMaterial).opacity = 0.85 * clamp((t - 1.0) / 2); }
     { const hp = hGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < HN; i++) { hp.setY(i, ((hPos[i * 3 + 1] + 3.25 + t * (0.18 + (i % 4) * 0.04)) % 6.5) - 3.25); hp.setX(i, hPos[i * 3] + Math.sin(t * 0.8 + hSeed[i]) * 0.35); }
+      for (let i = 0; i < HN; i++) { hp.setY(i, ((hPos[i * 3 + 1] + 3.25 + t * (0.07 + (i % 4) * 0.016)) % 6.5) - 3.25); hp.setX(i, hPos[i * 3] + Math.sin(t * 0.8 + hSeed[i]) * 0.35); }
       hp.needsUpdate = true; (hearts.material as THREE.PointsMaterial).opacity = clamp((t - 5.5) / 1.5); }
     const fgrow = ease((t - 2.8) / 2.2);
     fillPivot.rotation.z = -mxs[3] * 0.12 + Math.sin(t * 1.0 + 0.7) * 0.035; fillPivot.rotation.x = mys[3] * 0.06;
@@ -359,13 +360,13 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     fall.forEach((f) => {
       if (!f.m.visible) return;
       const age = t - f.born;
-      f.v.y -= 1.1 * dt; f.m.position.addScaledVector(f.v, dt); f.v.multiplyScalar(1 - dt * 0.6);
+      f.v.y -= 0.4 * dt; f.m.position.addScaledVector(f.v, dt); f.v.multiplyScalar(1 - dt * 1.4);
       f.m.rotation.x += f.spin.x * dt; f.m.rotation.y += f.spin.y * dt; f.m.rotation.z += f.spin.z * dt;
-      if (age > 2.6) { f.m.scale.multiplyScalar(0.9); if (f.m.scale.x < 0.02) f.m.visible = false; }
+      if (age > 5.0) { f.m.scale.multiplyScalar(0.9); if (f.m.scale.x < 0.02) f.m.visible = false; }
     });
 
     const sp = spGeo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < SP; i++) { sp.setY(i, ((spArr[i * 3 + 1] + 3 + t * 0.12 + spSeed[i] * 0.2) % 6) - 3); sp.setX(i, spArr[i * 3] + Math.sin(t * 0.6 + spSeed[i]) * 0.15); }
+    for (let i = 0; i < SP; i++) { sp.setY(i, ((spArr[i * 3 + 1] + 3 + t * 0.05 + spSeed[i] * 0.2) % 6) - 3); sp.setX(i, spArr[i * 3] + Math.sin(t * 0.6 + spSeed[i]) * 0.15); }
     sp.needsUpdate = true;
     (sparkles.material as THREE.PointsMaterial).opacity = 0.9 * clamp((t - 4.5) / 2);
 
