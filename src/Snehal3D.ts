@@ -36,12 +36,44 @@ const FLAVORS: [string, string, string, string][] = [
   ['Blueberry', '#5b5fd1', '#d8d9ff', '#ffffff'],
 ];
 
+
+function motif(g: CanvasRenderingContext2D, name: string, acc: string) {
+  const petal = (x: number, y: number, r: number, col: string, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; for (let i = 0; i < 5; i++) { g.rotate((Math.PI * 2) / 5); g.beginPath(); g.ellipse(0, -r * 0.55, r * 0.38, r * 0.6, 0, 0, 7); g.fill(); } g.fillStyle = '#f7d36b'; g.beginPath(); g.arc(0, 0, r * 0.16, 0, 7); g.fill(); g.restore(); };
+  const leaf = (x: number, y: number, len: number, rot: number, col: string) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -len * 0.38, len, 0); g.quadraticCurveTo(len * 0.5, len * 0.38, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 0.9, 0); g.stroke(); g.restore(); };
+  const dot = (x: number, y: number, r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const swirl = (cx: number, cy: number, col: string) => { g.strokeStyle = col; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); for (let a = 0; a < 11; a += 0.1) { const r = 3 + a * 5; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8); } g.stroke(); };
+  const star = (x: number, y: number, r: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? r * 0.35 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  g.save(); g.globalAlpha = 0.95;
+  switch (name) {
+    case 'Sakura': petal(40, 150, 26, '#ffffff'); petal(115, 190, 20, '#fde0ea', 0.5); petal(90, 130, 14, '#ffffff', 1); petal(30, 215, 14, '#fde0ea'); petal(130, 120, 10, '#ffffff'); break;
+    case 'Green Tea': leaf(30, 210, 70, -0.8, '#2f8a2f'); leaf(70, 220, 80, -1.2, '#4aa63a'); leaf(100, 170, 55, -2.2, '#2f8a2f'); dot(120, 130, 8, '#e9ffd0'); break;
+    case 'Deep Matcha': leaf(25, 215, 85, -0.9, '#173f1d'); leaf(70, 225, 90, -1.3, '#245c2b'); leaf(105, 190, 60, -2.1, '#173f1d'); for (let i = 0; i < 14; i++) dot(20 + Math.random() * 120, 120 + Math.random() * 80, 2.5, '#d6f5a8'); break;
+    case 'Orange': dot(80, 175, 44, '#ffffff'); dot(80, 175, 38, '#ff9d2e'); for (let i = 0; i < 8; i++) { g.save(); g.translate(80, 175); g.rotate((i * Math.PI) / 4); g.fillStyle = '#ffd37a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-8, -34); g.lineTo(8, -34); g.fill(); g.restore(); } leaf(100, 120, 40, -0.6, '#3a9a3a'); break;
+    case 'Chunky Caramel': swirl(80, 175, '#8a4a12'); swirl(80, 175, '#f6dfae'); for (let i = 0; i < 6; i++) dot(30 + i * 20, 232 + (i % 2) * 6, 6, '#8a4a12'); break;
+    case 'Baskin Robbins': dot(55, 180, 28, '#ffffff'); dot(105, 170, 28, '#ff9ec7'); dot(80, 140, 28, '#7fd8f2'); g.fillStyle = '#e8b86b'; g.beginPath(); g.moveTo(40, 205); g.lineTo(120, 205); g.lineTo(80, 262); g.fill(); for (let i = 0; i < 10; i++) dot(30 + Math.random() * 100, 120 + Math.random() * 80, 2, '#ffffff'); break;
+    case 'Golden': for (let i = 0; i < 9; i++) star(20 + (i % 3) * 60, 130 + Math.floor(i / 3) * 42, 14 + (i % 2) * 6, '#fff3b8'); break;
+    case 'Milo': g.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(80, 130 + i * 24, 70, 8, 0, 0, 7); g.globalAlpha = 0.25; g.fill(); } g.globalAlpha = 1; g.fillStyle = '#e4ff9a'; g.font = '800 28px Georgia'; g.textAlign = 'center'; g.fillText('malt', 80, 195); break;
+    case 'Cheesecake': g.fillStyle = '#f4d27a'; g.beginPath(); g.moveTo(25, 230); g.lineTo(135, 230); g.lineTo(115, 160); g.lineTo(45, 160); g.fill(); g.fillStyle = '#f19ab5'; g.beginPath(); g.ellipse(80, 160, 36, 12, 0, 0, 7); g.fill(); dot(80, 150, 8, '#c4204f'); break;
+    case 'Strawberry': g.fillStyle = '#d0143c'; g.beginPath(); g.moveTo(80, 235); g.quadraticCurveTo(20, 180, 40, 140); g.quadraticCurveTo(80, 120, 120, 140); g.quadraticCurveTo(140, 180, 80, 235); g.fill(); for (let i = 0; i < 12; i++) dot(55 + (i % 4) * 16, 150 + Math.floor(i / 4) * 22, 2.4, '#ffe48a'); leaf(70, 135, 24, -0.8, '#2f8a2f'); leaf(90, 135, 24, -2.3, '#2f8a2f'); break;
+    case 'Mango': g.fillStyle = '#ffcb2e'; g.beginPath(); g.ellipse(80, 185, 38, 52, 0.5, 0, 7); g.fill(); g.fillStyle = '#ff7a2a'; g.beginPath(); g.ellipse(95, 200, 24, 38, 0.5, 0, 7); g.globalAlpha = 0.6; g.fill(); g.globalAlpha = 1; leaf(70, 128, 36, -0.6, '#2f8a2f'); break;
+    case 'Hojicha': leaf(30, 220, 80, -0.9, '#5a3414'); leaf(75, 225, 85, -1.3, '#7a4a22'); leaf(110, 180, 60, -2.2, '#5a3414'); for (let i = 0; i < 12; i++) dot(20 + Math.random() * 120, 120 + Math.random() * 90, 2.2, '#f1d4ac'); break;
+    case 'Peanut Butter': g.fillStyle = '#b9772a'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(35 + (i % 3) * 45, 150 + Math.floor(i / 3) * 55, 18, 11, i, 0, 7); g.fill(); g.fillStyle = i % 2 ? '#b9772a' : '#e6b36a'; } swirl(80, 235, '#fff2cf'); break;
+    case 'Mint': leaf(40, 220, 75, -0.9, '#2e9d85'); leaf(80, 225, 75, -1.4, '#bff3e4'); leaf(105, 175, 55, -2.2, '#2e9d85'); for (let i = 0; i < 8; i++) dot(20 + Math.random() * 120, 120 + Math.random() * 60, 2.4, '#ffffff'); break;
+    case 'Ruby': g.fillStyle = '#ff7fb7'; g.beginPath(); g.moveTo(80, 235); g.bezierCurveTo(10, 180, 30, 120, 80, 160); g.bezierCurveTo(130, 120, 150, 180, 80, 235); g.fill(); star(40, 125, 8, '#ffe6f1'); star(125, 140, 10, '#ffe6f1'); break;
+    case 'Blueberry': for (let i = 0; i < 10; i++) { const x = 30 + (i % 4) * 32 + (Math.floor(i / 4) % 2) * 14, y = 140 + Math.floor(i / 4) * 34; dot(x, y, 15, '#3238a0'); dot(x - 4, y - 4, 4, '#9aa0ff'); } break;
+    case 'Dark': g.strokeStyle = acc; g.lineWidth = 6; g.globalAlpha = 0.55; for (let i = -4; i < 8; i++) { g.beginPath(); g.moveTo(i * 24, 250); g.lineTo(i * 24 + 90, 120); g.stroke(); } break;
+    default: g.fillStyle = acc; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(0, 190); g.quadraticCurveTo(45, 150, 90, 190); g.quadraticCurveTo(125, 220, 160, 180); g.lineTo(160, 215); g.quadraticCurveTo(125, 255, 90, 225); g.quadraticCurveTo(45, 185, 0, 225); g.fill();
+  }
+  g.restore();
+}
+
 function wrapperTex(f: [string, string, string, string]) {
   const c = document.createElement('canvas'); c.width = 160; c.height = 400; const g = c.getContext('2d')!;
   g.fillStyle = f[1]; g.fillRect(0, 0, 160, 400);
   g.fillStyle = f[2]; g.globalAlpha = 0.9;
   g.beginPath(); g.moveTo(0, 250); g.quadraticCurveTo(80, 200, 160, 262); g.lineTo(160, 400); g.lineTo(0, 400); g.fill();
   g.globalAlpha = 0.35; g.beginPath(); g.moveTo(0, 60); g.quadraticCurveTo(90, 100, 160, 30); g.lineTo(160, 80); g.quadraticCurveTo(90, 150, 0, 110); g.fill(); g.globalAlpha = 1;
+  motif(g, f[0], f[2]);
   // red oval logo
   g.fillStyle = '#d3122b'; g.beginPath(); g.ellipse(80, 78, 62, 30, -0.08, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
