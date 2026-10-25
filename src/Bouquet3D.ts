@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { VHSShader } from './vhs';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -11,19 +12,19 @@ const elastic = (x: number) => { x = clamp(x); return x === 0 || x === 1 ? x : M
 
 // all nine colours the friend likes
 const COLORS: number[] = [
-  0xff1f4b, // red
-  0xff4fa8, // pink
-  0xffe21a, // yellow
-  0xb78cff, // lavender
-  0xff7a00, // orange
-  0xffffff, // white
-  0xc4124a, // maroon (bright, jewel-like)
-  0xffa07a, // peach
-  0x7dff6b, // green
+  0xc8102e, // red
+  0xee5f9a, // pink
+  0xf2c014, // yellow
+  0xa98ad8, // lavender
+  0xee6a0c, // orange
+  0xf4efe4, // white
+  0x7c0f2e, // maroon
+  0xf2a07e, // peach
+  0x8cc84f, // green
 ];
 
 function petalGeometry(L: number, W: number, cup: number, curl: number, pointy = 0) {
-  const g = new THREE.PlaneGeometry(1, 1, 12, 14);
+  const g = new THREE.PlaneGeometry(1, 1, 14, 16);
   const pos = g.attributes.position as THREE.BufferAttribute;
   const cols: number[] = [];
   for (let i = 0; i < pos.count; i++) {
@@ -32,9 +33,13 @@ function petalGeometry(L: number, W: number, cup: number, curl: number, pointy =
     const w = W * (pointy ? 0.15 + 0.85 * prof : 0.12 + 0.88 * prof);
     const x = (u - 0.5) * 2 * w;
     const y = v * L;
-    const z = -cup * Math.pow((u - 0.5) * 2, 2) * W * (0.4 + v) + curl * Math.pow(v, 3) * L;
+    let z = -cup * Math.pow((u - 0.5) * 2, 2) * W * (0.4 + v) + curl * Math.pow(v, 3) * L;
+    if (!pointy) z += 0.045 * L * Math.sin(u * 11 + L * 7) * Math.pow(v, 2.2);
     pos.setXYZ(i, x, y, z);
-    const sh = Math.min(1, 0.55 + 0.45 * Math.pow(v, 0.55) + 0.1 * Math.abs(u - 0.5) * 2 * v);
+    let sh: number;
+    if (pointy) { sh = 0.62 + 0.38 * (1 - Math.abs(u - 0.5) * 2) * 0.6 + 0.15 * Math.pow(Math.cos((u - 0.5) * 40), 2) * v; }
+    else { sh = 0.34 + 0.66 * Math.pow(v, 0.75); sh *= 0.93 + 0.07 * Math.cos(u * 34 + v * 3); sh += 0.1 * Math.pow(Math.abs(u - 0.5) * 2, 3) * v; }
+    sh = Math.min(1, sh);
     cols.push(sh, sh, sh);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
@@ -44,7 +49,7 @@ function petalGeometry(L: number, W: number, cup: number, curl: number, pointy =
 
 type Rose = {
   group: THREE.Group; head: THREE.Group; petals: { piv: THREE.Group; k: number; closed: number; open: number }[];
-  curve: THREE.CatmullRomCurve3; stem: THREE.Mesh; leaves: { m: THREE.Mesh; u: number; s: number }[];
+  curve: THREE.CatmullRomCurve3; stem: THREE.Mesh; thorns: { m: THREE.Mesh; u: number }[]; leaves: { m: THREE.Mesh; u: number; s: number }[];
   delay: number; size: number; hover: number; pulse: number; pick: THREE.Mesh; dir: THREE.Vector3; color: number;
 };
 
@@ -53,57 +58,65 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x14040f);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
+  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; (scene as any).environmentIntensity = 0.75; }
 
-  scene.add(new THREE.HemisphereLight(0xffe8f0, 0x1a0a14, 0.9));
-  const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(3, 5, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff4f8a, 1.6); rim.position.set(-5, 2, -4); scene.add(rim);
-  const fill = new THREE.PointLight(0xffc4a8, 6, 12); fill.position.set(-2, 0, 4); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffe8f0, 0x1a0a14, 0.5));
+  const key = new THREE.DirectionalLight(0xfff0e0, 1.8); key.position.set(3, 5, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xff6fa0, 1.0); rim.position.set(-5, 2, -4); scene.add(rim);
+  const fill = new THREE.PointLight(0xffc4a8, 3, 12); fill.position.set(-2, 0, 4); scene.add(fill);
 
   const world = new THREE.Group(); scene.add(world);
-  world.position.y = -0.1;
+  world.position.y = 0.15;
 
   // ---------- roses ----------
-  const toonMap = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
-  toonMap.minFilter = THREE.NearestFilter; toonMap.magFilter = THREE.NearestFilter; toonMap.needsUpdate = true;
   const roses: Rose[] = [];
   const swayPivots: THREE.Group[] = [];
-  const mxs = new Array(28).fill(0), mys = new Array(28).fill(0);
-  const DOME = new THREE.Vector3(0, -0.35, 0);
-  const R = 2.1;
+  const mxs = new Array(40).fill(0), mys = new Array(40).fill(0);
+  const DOME = new THREE.Vector3(0, -0.55, 0);
+  const R = 1.62;
   const dirs: THREE.Vector3[] = [];
   const addDir = (theta: number, phi: number) => dirs.push(new THREE.Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)));
-  const rings: [number, number][] = [[0, 1], [0.45, 6], [0.9, 9], [1.32, 12]];
+  const rings: [number, number][] = [[0, 1], [0.5, 6], [0.98, 10], [1.4, 13]];
   rings.forEach(([th, n], ri) => { for (let i = 0; i < n; i++) addDir(th, (i / n) * Math.PI * 2 + ri * 0.5); });
   // spread the palette so neighbours differ
   const order = dirs.map((_, i) => COLORS[(i * 4) % 9]);
-  const sizes = dirs.map((_, i) => (i === 0 ? 0.62 : i < 7 ? 0.58 : i < 16 ? 0.54 : 0.5));
-  const stemMat = new THREE.MeshToonMaterial({ color: 0x57d86e, gradientMap: toonMap, emissive: 0x0b3a12, emissiveIntensity: 0.6 });
-  const leafMat = new THREE.MeshToonMaterial({ color: 0x62e07c, gradientMap: toonMap, side: THREE.DoubleSide, vertexColors: true, emissive: 0x1a7a30, emissiveIntensity: 0.5 });
+  const sizes = dirs.map((_, i) => (i === 0 ? 0.74 : i < 7 ? 0.7 : i < 17 ? 0.66 : 0.6));
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b6b2c, roughness: 0.65, metalness: 0.0 });
+  const thornMat = new THREE.MeshStandardMaterial({ color: 0x6b3a2a, roughness: 0.6 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f8a3c, roughness: 0.5, side: THREE.DoubleSide, vertexColors: true });
   const leafGeo = petalGeometry(0.55, 0.2, 0.15, -0.3, 1);
   const petalGeos = [
     petalGeometry(0.36, 0.24, 0.7, 0.0), petalGeometry(0.46, 0.32, 0.55, 0.05),
     petalGeometry(0.56, 0.4, 0.42, 0.12), petalGeometry(0.64, 0.48, 0.3, 0.2),
   ];
-  const base = new THREE.Vector3(0, -1.75, 0);
+  const base = new THREE.Vector3(0, -2.3, 0);
+  const thornGeo = new THREE.ConeGeometry(0.022, 0.08, 5);
 
   dirs.forEach((d, i) => {
     const color = order[i];
-    const mat = new THREE.MeshToonMaterial({ color, gradientMap: toonMap, side: THREE.DoubleSide, vertexColors: true, emissive: new THREE.Color(color), emissiveIntensity: 0.12 });
+    const mats = [0.55, 0.72, 0.88, 1].map((m) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(m), roughness: 0.42, metalness: 0, side: THREE.DoubleSide, vertexColors: true, emissive: new THREE.Color(color), emissiveIntensity: 0.04 }));
     const pivot = new THREE.Group(); pivot.position.copy(base); world.add(pivot); const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group); swayPivots.push(pivot);
     const size = sizes[i] * 0.62;
     const headPos = DOME.clone().addScaledVector(d, R);
     const endPos = headPos.clone().addScaledVector(d, -0.18);
     const mid = base.clone().lerp(endPos, 0.55); mid.x += (i % 2 ? 0.15 : -0.15) * 0.5; mid.z += (i % 3 - 1) * 0.12;
-    const curve = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(endPos, 0.3), mid, endPos]);
-    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.035, 6, false), stemMat);
+    const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
+    const curve = new THREE.CatmullRomCurve3([b0, b0.clone().lerp(endPos, 0.3), mid, endPos]);
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.042, 8, false), stemMat);
     group.add(stem);
+    const thorns: { m: THREE.Mesh; u: number }[] = [];
+    for (let q = 0; q < 6; q++) {
+      const u = 0.12 + q * 0.07 + Math.random() * 0.03; const m = new THREE.Mesh(thornGeo, thornMat);
+      m.position.copy(curve.getPoint(u)); const a = Math.random() * Math.PI * 2; const dir = new THREE.Vector3(Math.cos(a), 0.5, Math.sin(a)).normalize();
+      m.position.addScaledVector(dir, 0.03); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m.visible = false; group.add(m); thorns.push({ m, u });
+    }
     const head = new THREE.Group(); group.add(head);
     head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    const rose: Rose = { group, head, petals: [], curve, stem, leaves: [], delay: 0.15 + i * 0.07, size, hover: 0, pulse: 0, pick: null as any, dir: d, color };
+    const rose: Rose = { group, head, petals: [], curve, stem, leaves: [], thorns, delay: 0.15 + i * 0.07, size, hover: 0, pulse: 0, pick: null as any, dir: d, color };
     const N = 24;
     for (let p = 0; p < N; p++) {
       const k = p / (N - 1);
@@ -111,10 +124,10 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
       piv.rotation.y = p * 2.39996;
       const tilt = new THREE.Group();
       tilt.position.set(0, -0.02 + 0.06 * (1 - k), 0.02 + 0.13 * k);
-      const mesh = new THREE.Mesh(petalGeos[Math.min(3, Math.floor(k * 4))], mat);
+      const mesh = new THREE.Mesh(petalGeos[Math.min(3, Math.floor(k * 4))], mats[Math.min(3, Math.floor(k * 4))]);
       mesh.scale.setScalar(size * (0.7 + 0.3 * Math.sin(k * 3)));
       tilt.add(mesh); piv.add(tilt); head.add(piv);
-      rose.petals.push({ piv: tilt, k, closed: 0.06 + 0.2 * k, open: 0.2 + 0.95 * Math.pow(k, 1.1) });
+      rose.petals.push({ piv: tilt, k, closed: 0.06 + 0.2 * k, open: 0.2 + 1.2 * Math.pow(k, 1.1) });
     }
     // little green calyx
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
@@ -135,42 +148,32 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     roses.push(rose);
   });
 
-  // ---------- paper cone ----------
-  const coneGroup = new THREE.Group(); coneGroup.position.set(0, -2.2, 0); world.add(coneGroup);
-  const ch = 1.85;
-  const cg = new THREE.CylinderGeometry(1.6, 0.06, ch, 64, 10, true);
-  const cp = cg.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < cp.count; i++) {
-    const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
-    const v = (y + ch / 2) / ch; const a = Math.atan2(z, x);
-    const f = 1 + 0.045 * Math.sin(a * 9 + v * 2) * v + 0.02 * Math.sin(a * 17) * v;
-    cp.setXYZ(i, x * f, y + (v > 0.99 ? 0.05 * Math.sin(a * 11) : 0), z * f);
-  }
-  cg.computeVertexNormals();
-  const cone = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xffe3ee, roughness: 0.8, emissive: 0x4a1030, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
-  cone.position.y = ch / 2; coneGroup.add(cone);
-  // ribbon + bow
-  const ribMat = new THREE.MeshStandardMaterial({ color: 0xff3d8b, roughness: 0.3, emissive: 0x6a0a34, side: THREE.DoubleSide });
-  const bow = new THREE.Group(); bow.position.set(0, 1.22, 1.08); coneGroup.add(bow);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.03, 8, 64), ribMat); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0, -1.08); ring.scale.set(1, 1, 1.0); bow.add(ring);
-  const loopGeo = new THREE.TorusGeometry(0.25, 0.05, 12, 36);
-  const l1 = new THREE.Mesh(loopGeo, ribMat); l1.position.set(-0.22, 0.05, 0.02); l1.scale.set(1.2, 0.8, 0.6); l1.rotation.z = 0.5; bow.add(l1);
-  const l2 = new THREE.Mesh(loopGeo, ribMat); l2.position.set(0.22, 0.05, 0.02); l2.scale.set(1.2, 0.8, 0.6); l2.rotation.z = -0.5; bow.add(l2);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), ribMat); knot.position.set(0, 0.03, 0.04); bow.add(knot);
-  const tailGeo = new THREE.PlaneGeometry(0.1, 0.36, 1, 6);
-  const t1 = new THREE.Mesh(tailGeo, ribMat); t1.position.set(-0.16, -0.2, 0.02); t1.rotation.z = 0.5; bow.add(t1);
-  const t2 = new THREE.Mesh(tailGeo, ribMat); t2.position.set(0.16, -0.22, 0.02); t2.rotation.z = -0.55; bow.add(t2);
-  bow.scale.setScalar(0.001);
+  // raffia twine wrap
+  const twine = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xc9a36b, roughness: 1, side: THREE.DoubleSide }));
+  twine.position.set(0, -1.75, 0); world.add(twine);
+  const twine2 = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.03, 8, 28), new THREE.MeshStandardMaterial({ color: 0xa57c46, roughness: 1 })); twine2.rotation.x = Math.PI / 2; twine2.position.set(0, -1.62, 0); world.add(twine2);
 
-  // baby's breath filler
-  const fillN = 90;
-  const filler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshStandardMaterial({ color: 0xfff6ee, emissive: 0xfff0e8, emissiveIntensity: 0.6, roughness: 0.6 }), fillN);
+  // baby's breath filler: wiry sprays tucked between the roses
+  const fillPivot = new THREE.Group(); fillPivot.position.copy(base); world.add(fillPivot);
+  const fillGroup = new THREE.Group(); fillGroup.position.copy(base).multiplyScalar(-1); fillPivot.add(fillGroup);
+  const fillN = 800;
+  const filler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), fillN);
   const fpos: THREE.Vector3[] = [];
-  for (let i = 0; i < fillN; i++) {
-    const th = Math.random() * 1.45, ph = Math.random() * Math.PI * 2, rr = R + 0.15 + Math.random() * 0.55;
-    fpos.push(new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr));
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.8 });
+  const fcols = [0xffffff, 0xffffff, 0xffffff, 0xffe8f2, 0xe6dcff, 0xfff7d0];
+  const centers: THREE.Vector3[] = [];
+  for (let c = 0; c < 85; c++) {
+    const th = Math.random() * 1.5, ph = Math.random() * Math.PI * 2, rr = R - 0.05 + Math.random() * 0.55;
+    const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
+    centers.push(ctr);
+    const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.1, 0, (Math.random() - 0.5) * 0.1));
+    const cv = new THREE.CatmullRomCurve3([b0, b0.clone().lerp(ctr, 0.45), ctr]);
+    fillGroup.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 12, 0.009, 4, false), wireMat));
+    for (let k = 0; k < 9; k++) fpos.push(ctr.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.34, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.34)));
   }
-  world.add(filler);
+  { const cc = new THREE.Color(); for (let i = 0; i < fillN && i < fpos.length; i++) { cc.setHex(fcols[i % fcols.length]); filler.setColorAt(i, cc); } }
+  filler.count = Math.min(fillN, fpos.length);
+  fillGroup.add(filler);
 
   // falling petals (spawned on click)
   const fall: { m: THREE.Mesh; v: THREE.Vector3; spin: THREE.Vector3; born: number }[] = [];
@@ -228,7 +231,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
 
   // floating hearts (cute)
   const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 56); g.bezierCurveTo(4, 36, 6, 10, 24, 12); g.bezierCurveTo(30, 13, 32, 18, 32, 20); g.bezierCurveTo(32, 18, 34, 13, 40, 12); g.bezierCurveTo(58, 10, 60, 36, 32, 56); g.fill(); return new THREE.CanvasTexture(c); })();
-  const HN = 22; const hGeo = new THREE.BufferGeometry(); const hPos = new Float32Array(HN * 3), hCol = new Float32Array(HN * 3), hSeed: number[] = [];
+  const HN = 7; const hGeo = new THREE.BufferGeometry(); const hPos = new Float32Array(HN * 3), hCol = new Float32Array(HN * 3), hSeed: number[] = [];
   const hc = [0xff4fa8, 0xff1f4b, 0xffa07a, 0xb78cff, 0xffe21a];
   for (let i = 0; i < HN; i++) { hPos[i * 3] = (Math.random() - 0.5) * 8; hPos[i * 3 + 1] = (Math.random() - 0.5) * 6.5; hPos[i * 3 + 2] = -1 + Math.random() * 4; tmpC.setHex(hc[i % 5]); hCol.set([tmpC.r, tmpC.g, tmpC.b], i * 3); hSeed.push(Math.random() * 10); }
   hGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3)); hGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
@@ -304,7 +307,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     roses.forEach((ro, i) => {
       const g = ease((t - ro.delay) / 1.8);
       ro.stem.geometry.setDrawRange(0, Math.floor(g * 48) * 36);
-      ro.stem.visible = g > 0.01;
+      ro.stem.visible = g > 0.01; ro.thorns.forEach((th) => { th.m.visible = g > th.u + 0.02; });
       const tip = ro.curve.getPoint(clamp(g));
       const bloomP = clamp((t - ro.delay - 1.3) / 2.3);
       ro.head.visible = g > 0.05;
@@ -336,11 +339,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     green.rotation.z = -mx * 0.06 + Math.sin(t * 1.0 + 1) * 0.03;
     world.rotation.z = sway; world.rotation.y = Math.sin(t * 0.45) * 0.28 + mx * 0.22;
 
-    const cg2 = ease((t - 3.3) / 1.5);
-    coneGroup.scale.set(Math.max(0.001, cg2), Math.max(0.001, cg2), Math.max(0.001, cg2));
-    coneGroup.rotation.y = (1 - cg2) * 1.2;
-    const bg = elastic((t - 4.8) / 1.0);
-    bow.scale.setScalar(Math.max(0.001, bg * 0.95));
+    { const tg = ease((t - 3.0) / 1.0); twine.scale.setScalar(Math.max(0.001, tg)); twine2.scale.setScalar(Math.max(0.001, tg)); }
 
     greenLeaves.forEach((gl, i) => { const gg = ease((t - 2.2 - i * 0.05) / 1.2); gl.m.scale.setScalar(Math.max(0.001, gg * 0.9)); });
     glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.3); glow2.material.opacity = 0.7 + 0.3 * Math.sin(t * 0.9 + 2);
@@ -350,8 +349,9 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     { const hp = hGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < HN; i++) { hp.setY(i, ((hPos[i * 3 + 1] + 3.25 + t * (0.18 + (i % 4) * 0.04)) % 6.5) - 3.25); hp.setX(i, hPos[i * 3] + Math.sin(t * 0.8 + hSeed[i]) * 0.35); }
       hp.needsUpdate = true; (hearts.material as THREE.PointsMaterial).opacity = clamp((t - 5.5) / 1.5); }
-    const fgrow = clamp((t - 5.0) / 1.5);
-    for (let i = 0; i < fillN; i++) {
+    const fgrow = ease((t - 2.8) / 2.2);
+    fillPivot.rotation.z = -mxs[3] * 0.12 + Math.sin(t * 1.0 + 0.7) * 0.035; fillPivot.rotation.x = mys[3] * 0.06;
+    for (let i = 0; i < filler.count; i++) {
       dummy.position.copy(fpos[i]); dummy.scale.setScalar(Math.max(0.001, fgrow)); dummy.updateMatrix(); filler.setMatrixAt(i, dummy.matrix);
     }
     filler.instanceMatrix.needsUpdate = true;

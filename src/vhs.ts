@@ -31,7 +31,7 @@ export const VHSShader = {
       c=mix(c,bleed,0.28);
       // tape tone: soft desat, warm lift
       float l=dot(c,vec3(0.299,0.587,0.114));
-      c=mix(vec3(l),c,1.25);
+      c=mix(vec3(l),c,1.06);
       c*=vec3(1.06,1.0,1.05);
       // scanlines
       float sl=0.94+0.06*sin(uv.y*res.y*3.14159);
