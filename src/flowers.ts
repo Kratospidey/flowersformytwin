@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+
+const rnd = (() => { let s = 12345; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+
+function tex(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, w = 128, h = 256) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const gray = (v: number) => { const n = Math.round(v * 255); return `rgb(${n},${n},${n})`; };
+
+// greyscale petal textures: multiplied by the petal colour, so one texture works for every colour
+export const lilyTex = () => tex((g, w, h) => {
+  g.fillStyle = gray(0.98); g.fillRect(0, 0, w, h);
+  // y=0 is the petal tip, y=h the base
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.6, gray(0.93)); gr.addColorStop(1, gray(0.55));
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = gray(0.72); g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h * 0.08); g.lineTo(w / 2, h); g.stroke();
+  g.strokeStyle = gray(0.85); g.lineWidth = 1.5;
+  for (let i = -3; i <= 3; i++) { if (!i) continue; g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w / 2 + i * 14, h * 0.5, w / 2 + i * 9, h * 0.1); g.stroke(); }
+  for (let i = 0; i < 70; i++) { const x = w / 2 + (rnd() - 0.5) * w * 0.55, y = h * (0.45 + rnd() * 0.45); g.fillStyle = gray(0.38 + rnd() * 0.15); g.beginPath(); g.arc(x, y, 1.2 + rnd() * 2.2, 0, 7); g.fill(); }
+});
+export const tulipTex = () => tex((g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.55, gray(0.9)); gr.addColorStop(1, gray(0.6));
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 22; i++) { const x = rnd() * w; g.strokeStyle = gray(0.8 + rnd() * 0.12); g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (w / 2 - x) * 0.3, h * 0.5, w / 2 + (x - w / 2) * 0.35, 0); g.stroke(); }
+  const fl = g.createLinearGradient(0, 0, w, 0); fl.addColorStop(0, 'rgba(255,255,255,0)'); fl.addColorStop(0.5, 'rgba(255,255,255,0.35)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fl; g.fillRect(0, 0, w, h * 0.8);
+});
+
+export function lilyPetalGeo(L: number, W: number, curl: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 14, 30);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    const prof = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.72))), 0.75);
+    const w = W * (0.16 + 0.84 * prof) * (v > 0.97 ? 0.3 : 1);
+    const z = curl * Math.pow(v, 2.4) * L + 0.05 * L * Math.sin(v * 17 + e * 2) * Math.pow(e, 1.6) * v - 0.05 * L * Math.exp(-Math.pow((u - 0.5) * 7, 2)) * (1 - v * 0.5) - 0.12 * W * e * e;
+    p.setXYZ(i, (u - 0.5) * 2 * w, v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+export function tulipPetalGeo(L: number, W: number, curl: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 12, 20);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    const prof = Math.pow(Math.max(0, Math.sin(Math.PI * (0.05 + 0.9 * Math.pow(v, 0.8)))), 0.5);
+    const w = W * (0.22 + 0.78 * prof) * (v > 0.96 ? 0.55 : 1);
+    const z = -0.5 * W * e * e * (0.6 + v) + curl * Math.pow(v, 3) * L;
+    p.setXYZ(i, (u - 0.5) * 2 * w, v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+
+const stamenMat = new THREE.MeshStandardMaterial({ color: 0xf2f0d8, roughness: 0.6 });
+const antherMat = new THREE.MeshStandardMaterial({ color: 0xa8470f, roughness: 0.8 });
+const pistilMat = new THREE.MeshStandardMaterial({ color: 0x9bc86a, roughness: 0.6 });
+
+export function makeFlowerKit() {
+  const lt = lilyTex(), tt = tulipTex();
+  const lg = lilyPetalGeo(1.0, 0.3, 0.75), tg = tulipPetalGeo(0.95, 0.3, 0.06);
+  const lilyMat = (c: number, m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(m), map: lt, roughness: 0.42, side: THREE.DoubleSide, emissive: new THREE.Color(c), emissiveIntensity: 0.05 });
+  const tulipMat = (c: number, m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(m), map: tt, roughness: 0.3, side: THREE.DoubleSide, emissive: new THREE.Color(c), emissiveIntensity: 0.05 });
+  const makeLily = (color: number, open = 1) => {
+    const head = new THREE.Group(); const a = lilyMat(color, 1), b = lilyMat(color, 0.9);
+    for (let p = 0; p < 6; p++) {
+      const piv = new THREE.Group(); piv.rotation.y = p * (Math.PI / 3);
+      const tilt = new THREE.Group(); tilt.position.z = 0.02; tilt.rotation.x = (0.28 + 0.62 * open) + (p % 2) * 0.1 * open;
+      const m = new THREE.Mesh(lg, p % 2 ? b : a); m.scale.set(p % 2 ? 0.82 : 0.95, 0.8, 1); tilt.add(m); piv.add(tilt); head.add(piv);
+    }
+    if (open > 0.5) {
+      for (let s = 0; s < 6; s++) {
+        const ang = s * (Math.PI / 3) + 0.3; const dir = new THREE.Vector3(Math.sin(ang) * (0.3 + 0.12 * (s % 2)), 0.6, Math.cos(ang) * (0.3 + 0.12 * (s % 2)));
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.01, 0.75, 5), stamenMat); st.position.copy(dir.clone().multiplyScalar(0.5)); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); head.add(st);
+        const an = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.07, 3, 6), antherMat); an.position.copy(dir.clone().multiplyScalar(1.0)); an.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dir.z, 0.2, -dir.x).normalize()); head.add(an);
+      }
+      const pis = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.8, 5), pistilMat); pis.position.set(0, 0.42, 0.04); pis.rotation.x = 0.1; head.add(pis);
+    }
+    return head;
+  };
+  const makeTulip = (color: number) => {
+    const head = new THREE.Group(); const a = tulipMat(color, 1), b = tulipMat(color, 0.85);
+    for (let p = 0; p < 6; p++) {
+      const inner = p >= 3; const piv = new THREE.Group(); piv.rotation.y = (p % 3) * (Math.PI * 2 / 3) + (inner ? Math.PI / 3 : 0);
+      const tilt = new THREE.Group(); tilt.position.z = inner ? 0.06 : 0.1; tilt.rotation.x = inner ? 0.02 : 0.1;
+      const m = new THREE.Mesh(tg, inner ? b : a); m.scale.set(inner ? 0.95 : 1.05, inner ? 1.0 : 0.96, 1); tilt.add(m); piv.add(tilt); head.add(piv);
+    }
+    const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0x4c7a32, roughness: 0.6 })); cal.position.y = -0.02; head.add(cal);
+    return head;
+  };
+  return { makeLily, makeTulip };
+}

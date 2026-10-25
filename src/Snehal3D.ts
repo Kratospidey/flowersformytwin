@@ -8,6 +8,7 @@ import { VHSShader } from './vhs';
 import { makeAsciiShader } from './ascii';
 import { petalGeometry } from './Bouquet3D';
 import { makeCoquetteWrap } from './coquette';
+import { makeFlowerKit } from './flowers';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -56,7 +57,8 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'snehal' | 'sravana' } = {}) {
+  const variant = opts.variant ?? 'snehal';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -78,7 +80,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const twineMat = new THREE.MeshStandardMaterial({ color: 0xc9a36b, roughness: 1, side: THREE.DoubleSide });
 
   const dirsFor = (rings: [number, number][]) => { const out: THREE.Vector3[] = []; rings.forEach(([th, n], ri) => { for (let i = 0; i < n; i++) { const ph = (i / n) * Math.PI * 2 + ri * 0.55; out.push(new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph))); } }); return out; };
-  const DOME = new THREE.Vector3(0, -0.6, 0), R = 1.6;
+  const DOME = new THREE.Vector3(0, -0.6, 0), R = variant === 'sravana' ? 1.95 : 1.6;
 
   const mkStem = (parent: THREE.Group, endPos: THREE.Vector3, radius: number, leaves: boolean, i: number) => {
     const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
@@ -102,58 +104,34 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const tulipGeo = petalGeometry(0.85, 0.34, 1.0, 0.1);
-  const makeTulip = (color: number) => {
-    const head = new THREE.Group(); const mat = petalMat(color, 1, 0.35), mat2 = petalMat(color, 0.8, 0.35);
-    for (let p = 0; p < 6; p++) {
-      const inner = p >= 3; const piv = new THREE.Group(); piv.rotation.y = (p % 3) * (Math.PI * 2 / 3) + (inner ? Math.PI / 3 : 0);
-      const tilt = new THREE.Group(); tilt.position.z = inner ? 0.05 : 0.11; tilt.rotation.x = inner ? 0.16 : 0.3;
-      const m = new THREE.Mesh(tulipGeo, inner ? mat2 : mat); m.scale.set(inner ? 0.95 : 1.05, inner ? 1.0 : 0.95, 1); tilt.add(m); piv.add(tilt); head.add(piv);
-    }
-    return head;
-  };
-  const lilyGeo = petalGeometry(1.0, 0.3, 0.3, 0.55, 1);
-  const stamenMat = new THREE.MeshStandardMaterial({ color: 0xf2f0d8, roughness: 0.6 }), antherMat = new THREE.MeshStandardMaterial({ color: 0x8a3a12, roughness: 0.8 });
-  const makeLily = (color: number) => {
-    const head = new THREE.Group(); const mat = petalMat(color, 1, 0.45), mat2 = petalMat(color, 0.85, 0.45);
-    for (let p = 0; p < 6; p++) {
-      const piv = new THREE.Group(); piv.rotation.y = p * (Math.PI / 3);
-      const tilt = new THREE.Group(); tilt.position.z = 0.03; tilt.rotation.x = 0.85 + (p % 2) * 0.12;
-      const m = new THREE.Mesh(lilyGeo, p % 2 ? mat2 : mat); m.scale.setScalar(0.78); tilt.add(m); piv.add(tilt); head.add(piv);
-    }
-    for (let s = 0; s < 6; s++) {
-      const a = s * (Math.PI / 3) + 0.3; const dir = new THREE.Vector3(Math.sin(a) * 0.42, 0.55, Math.cos(a) * 0.42);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 4), stamenMat); st.position.copy(dir.clone().multiplyScalar(0.5)); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); head.add(st);
-      const an = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), antherMat); an.position.copy(dir.clone().multiplyScalar(1.0)); head.add(an);
-    }
-    return head;
-  };
+  const { makeLily, makeTulip } = makeFlowerKit();
 
   // ---- mixed bouquet: roses, tulips, lilies ----
-  const mDirs = dirsFor([[0, 1], [0.5, 5], [0.98, 8], [1.4, 10]]);
+  const mDirs = variant === 'sravana' ? dirsFor([[0, 1], [0.55, 6], [1.05, 9]]) : dirsFor([[0, 1], [0.5, 5], [0.98, 8], [1.4, 10]]);
   const roseCols = [0xc8102e, 0xee5f9a, 0xf2c014, 0xa98ad8, 0xee6a0c, 0xf4efe4, 0x7c0f2e, 0xf2a07e, 0x8cc84f];
   const tulCols = [0xe8203c, 0xff8fb8, 0xffc720, 0xff7a1a, 0xb06ad6, 0xfff0e0];
-  const lilyCols = [0xff9ec2, 0xfff4ec, 0xff9a3c, 0xf26aa0];
-  const kinds = ['rose', 'lily', 'tulip', 'rose', 'rose', 'tulip', 'lily', 'rose', 'tulip'];
+  const lilyCols = variant === 'sravana' ? [0xff8fb8, 0xfff4ec, 0xffb08a, 0xff8a2a, 0xffd84a, 0xf2609a, 0xcfa8f0] : [0xff9ec2, 0xfff4ec, 0xff9a3c, 0xf26aa0];
+  const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = i === 0 ? 'lily' : kinds[i % kinds.length];
+    const kind = variant === 'sravana' ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length];
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length]);
+    const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], variant === 'sravana' && i % 4 === 3 ? 0.45 : 1);
+    if (kind === 'lily') head.scale.setScalar(variant === 'sravana' ? 0.7 : 0.72);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
     blooms.push({ pivot, delay: 0.2 + i * 0.07, seed: i });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
-    const n = 300; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), n);
+    const n = variant === 'sravana' ? 760 : 520; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), n);
     const dummy = new THREE.Object3D(); let c = 0;
-    for (let k = 0; k < 40; k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
+    for (let k = 0; k < (variant === 'sravana' ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
-      for (let q = 0; q < 7 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
+      for (let q = 0; q < 9 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
     inst.count = c; grp.add(inst); blooms.push({ pivot, delay: 1.0, seed: 77 }); }
   const tw = makeCoquetteWrap(); tw.position.set(0, -1.85, 0); mixed.add(tw);
 
@@ -209,8 +187,9 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
     const portrait = camera.aspect < 1;
-    if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.7, 0, 0); kit.position.set(2.5, 0, 0); mixed.scale.setScalar(0.88); }
-    const H = portrait ? 10.6 : 5.6, W = portrait ? 4.8 : 11.2;
+    if (variant === 'sravana') { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); return; }
+    if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.8, 0, 0); kit.position.set(2.6, 0, 0); mixed.scale.setScalar(1.0); }
+    const H = portrait ? 10.6 : 5.6, W = portrait ? 5.0 : 12.0;
     const dist = Math.max(H / (2 * 0.344), W / (2 * 0.344 * camera.aspect)) * 1.04;
     const dirv = camera.position.clone().sub(controls.target); if (dirv.lengthSq() < 0.01) dirv.set(0, 0.2, 1);
     camera.position.copy(controls.target).add(dirv.normalize().multiplyScalar(dist));
