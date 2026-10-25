@@ -9,6 +9,16 @@ import { makeAsciiShader } from './ascii';
 import { petalGeometry } from './Bouquet3D';
 import { makeCoquetteWrap } from './coquette';
 import { makeFlowerKit } from './flowers';
+import kk_dark from './kk/dark.png';
+import kk_orange from './kk/orange.png';
+import kk_baskin_robbins from './kk/baskin-robbins.png';
+import kk_wheat_biscuit from './kk/wheat-biscuit.png';
+import kk_gateau_chocolat from './kk/gateau-chocolat.png';
+import kk_double_berry from './kk/double-berry.png';
+import kk_deep_matcha from './kk/deep-matcha.png';
+import kk_strawberry from './kk/strawberry.png';
+import kk_golden from './kk/golden.png';
+const PACKS: Record<string, string> = { 'Dark': kk_dark, 'Orange': kk_orange, 'Baskin Robbins': kk_baskin_robbins, 'Wheat Biscuit': kk_wheat_biscuit, 'Gateau Chocolat': kk_gateau_chocolat, 'Double Berry': kk_double_berry, 'Deep Matcha': kk_deep_matcha, 'Strawberry': kk_strawberry, 'Golden': kk_golden };
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -29,11 +39,11 @@ const FLAVORS: [string, string, string, string][] = [
   ['Cheesecake', '#fff0c9', '#f19ab5', '#7a2d45'],
   ['Strawberry', '#f0476b', '#ffd6df', '#ffffff'],
   ['Mango', '#ffb400', '#ff7a00', '#ffffff'],
-  ['Hojicha', '#8a5a37', '#e9c9a5', '#ffffff'],
+  ['Wheat Biscuit', '#8a5a37', '#e9c9a5', '#ffffff'],
   ['Peanut Butter', '#d99a3a', '#7a4a16', '#ffffff'],
   ['Mint', '#52c9b0', '#e6fff8', '#0c4a3e'],
-  ['Ruby', '#b3125f', '#ff9ec8', '#ffffff'],
-  ['Blueberry', '#5b5fd1', '#d8d9ff', '#ffffff'],
+  ['Gateau Chocolat', '#b3125f', '#ff9ec8', '#ffffff'],
+  ['Double Berry', '#5b5fd1', '#d8d9ff', '#ffffff'],
 ];
 
 
@@ -89,8 +99,9 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'snehal' | 'sravana' } = {}) {
-  const variant = opts.variant ?? 'snehal';
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' } = {}) {
+  const variant = opts.variant ?? 'a';
+  const sv = variant !== 'a';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -112,7 +123,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const twineMat = new THREE.MeshStandardMaterial({ color: 0xc9a36b, roughness: 1, side: THREE.DoubleSide });
 
   const dirsFor = (rings: [number, number][]) => { const out: THREE.Vector3[] = []; rings.forEach(([th, n], ri) => { for (let i = 0; i < n; i++) { const ph = (i / n) * Math.PI * 2 + ri * 0.55; out.push(new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph))); } }); return out; };
-  const DOME = new THREE.Vector3(0, -0.6, 0), R = variant === 'sravana' ? 1.95 : 1.6;
+  const DOME = new THREE.Vector3(0, -0.6, 0), R = sv ? 1.95 : 1.6;
 
   const mkStem = (parent: THREE.Group, endPos: THREE.Vector3, radius: number, leaves: boolean, i: number) => {
     const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
@@ -139,29 +150,29 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const { makeLily, makeTulip } = makeFlowerKit();
 
   // ---- mixed bouquet: roses, tulips, lilies ----
-  const mDirs = variant === 'sravana' ? dirsFor([[0, 1], [0.55, 6], [1.05, 9]]) : dirsFor([[0, 1], [0.5, 5], [0.98, 8], [1.4, 10]]);
+  const mDirs = sv ? dirsFor([[0, 1], [0.55, 6], [1.05, 9]]) : dirsFor([[0, 1], [0.5, 5], [0.98, 8], [1.4, 10]]);
   const roseCols = [0xc8102e, 0xee5f9a, 0xf2c014, 0xa98ad8, 0xee6a0c, 0xf4efe4, 0x7c0f2e, 0xf2a07e, 0x8cc84f];
   const tulCols = [0xe8203c, 0xff8fb8, 0xffc720, 0xff7a1a, 0xb06ad6, 0xfff0e0];
-  const lilyCols = variant === 'sravana' ? [0xff8fb8, 0xfff4ec, 0xffb08a, 0xff8a2a, 0xffd84a, 0xf2609a, 0xcfa8f0] : [0xff9ec2, 0xfff4ec, 0xff9a3c, 0xf26aa0];
+  const lilyCols = sv ? [0xff8fb8, 0xfff4ec, 0xffb08a, 0xff8a2a, 0xffd84a, 0xf2609a, 0xcfa8f0] : [0xff9ec2, 0xfff4ec, 0xff9a3c, 0xf26aa0];
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = variant === 'sravana' ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length];
+    const kind = variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length];
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], variant === 'sravana' && i % 4 === 3 ? 0.45 : 1);
-    if (kind === 'lily') head.scale.setScalar(variant === 'sravana' ? 0.7 : 0.72);
+    const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
+    if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
     blooms.push({ pivot, delay: 0.2 + i * 0.07, seed: i });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
-    const n = variant === 'sravana' ? 760 : 520; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), n);
+    const n = sv ? 760 : 520; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), n);
     const dummy = new THREE.Object3D(); let c = 0;
-    for (let k = 0; k < (variant === 'sravana' ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
+    for (let k = 0; k < (sv ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
       for (let q = 0; q < 9 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
     inst.count = c; grp.add(inst); blooms.push({ pivot, delay: 1.0, seed: 77 }); }
@@ -178,18 +189,22 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const f = FLAVORS[i % FLAVORS.length];
     const pivot = new THREE.Group(); pivot.position.copy(base); kit.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
+    const packUrl = PACKS[f[0]];
+    let bw = BW, bh = BH, bd = BD;
+    let packTex: THREE.Texture | null = null;
+    if (packUrl) { packTex = new THREE.TextureLoader().load(packUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; }); bw = 0.9; bh = 0.66; bd = 0.04; }
     const yv = d.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.9, 0)).normalize();
     const center = DOME.clone().addScaledVector(d, KR);
-    const bottom = center.clone().addScaledVector(yv, -BH / 2);
+    const bottom = center.clone().addScaledVector(yv, -bh / 2);
     const cv = new THREE.CatmullRomCurve3([base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.1, 0, (Math.random() - 0.5) * 0.1)), base.clone().lerp(bottom, 0.5), bottom]);
     group.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 20, 0.022, 6, false), stickMat));
-    const tex = wrapperTex(f);
-    const wrap = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.28, metalness: 0.15 });
-    const bar = new THREE.Mesh(barGeo, [foil, foil, foil, foil, wrap, wrap]);
+    const tex = packTex ?? wrapperTex(f);
+    const wrap = new THREE.MeshStandardMaterial({ map: tex, roughness: packTex ? 0.4 : 0.28, metalness: packTex ? 0.0 : 0.15, transparent: !!packTex, alphaTest: packTex ? 0.5 : 0, side: packTex ? THREE.DoubleSide : THREE.FrontSide });
+    const bar = packTex ? new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), wrap) : new THREE.Mesh(barGeo, [foil, foil, foil, foil, wrap, wrap]);
     const y = yv; const out = new THREE.Vector3(d.x * 0.6, 0, d.z * 0.6 + 1.0); const z = out.clone().addScaledVector(y, -out.dot(y)).normalize(); const x = new THREE.Vector3().crossVectors(y, z).normalize();
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
     bar.quaternion.copy(q); bar.position.copy(center);
-    [-1, 1].forEach((s) => { const cr = new THREE.Mesh(crimpGeo, foil); cr.position.set(0, s * (BH / 2), 0); bar.add(cr); });
+    if (!packTex) [-1, 1].forEach((s) => { const cr = new THREE.Mesh(crimpGeo, foil); cr.position.set(0, s * (BH / 2), 0); bar.add(cr); });
     group.add(bar);
     blooms.push({ pivot, delay: 0.3 + i * 0.07, seed: 40 + i });
   });
@@ -219,7 +234,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
     const portrait = camera.aspect < 1;
-    if (variant === 'sravana') { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); return; }
+    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); return; }
     if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.8, 0, 0); kit.position.set(2.6, 0, 0); mixed.scale.setScalar(1.0); }
     const H = portrait ? 10.6 : 5.6, W = portrait ? 5.0 : 12.0;
     const dist = Math.max(H / (2 * 0.344), W / (2 * 0.344 * camera.aspect)) * 1.04;

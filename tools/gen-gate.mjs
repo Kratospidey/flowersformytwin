@@ -1,0 +1,24 @@
+// Generates src/gate-data.json: each entry encrypted with a key derived from the typed name.
+import { webcrypto as c } from 'node:crypto';
+import fs from 'node:fs';
+const norm = (a) => a.trim().toLowerCase().replace(/[^a-z]/g, '');
+const YES = ['yes', 'yeah', 'yea', 'yep', 'yup', 'ya'];
+const E = [
+  { name: 'lena', q2: 'have I ever cried because of you?', ph: 'yes or no…', sign: 'from your twin', v: 'l', mode: 'exact', ans: YES },
+  { name: 'snehal', q2: 'why do I want to come to Bangalore?', ph: 'tell me why…', sign: 'for snehal, from param', v: 'a', mode: 'exact', ans: ['me', 'i', 'snehal'] },
+  { name: 'sravana', q2: 'what are your fav flowers?', ph: 'your answer…', sign: 'for sravana, from param', v: 'b', mode: 'contains', ans: ['lily', 'lilies'] },
+  { name: 'zainab', q2: 'did you catfish me initially?', ph: 'yes or no…', sign: 'for zainab, from param', v: 'c', mode: 'exact', ans: YES },
+];
+const enc = new TextEncoder();
+const b64 = (u) => Buffer.from(u).toString('base64');
+const out = [];
+for (const e of E) {
+  const keyBytes = await c.subtle.digest('SHA-256', enc.encode('fl|' + norm(e.name)));
+  const key = await c.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
+  const iv = c.getRandomValues(new Uint8Array(12));
+  const { name, ...p } = e;
+  const ct = new Uint8Array(await c.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(p))));
+  const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+  out.push(b64(all));
+}
+fs.writeFileSync(new URL('../src/gate-data.json', import.meta.url), JSON.stringify(out));
