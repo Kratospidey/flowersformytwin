@@ -9,17 +9,32 @@ import { makeAsciiShader } from './ascii';
 import { petalGeometry } from './Bouquet3D';
 import { makeCoquetteWrap } from './coquette';
 import { makeFlowerKit } from './flowers';
-import kk_dark from './kk/dark.png';
-import kk_orange from './kk/orange.png';
-import kk_baskin_robbins from './kk/baskin-robbins.png';
-import kk_wheat_biscuit from './kk/wheat-biscuit.png';
-import kk_gateau_chocolat from './kk/gateau-chocolat.png';
-import kk_double_berry from './kk/double-berry.png';
-import kk_deep_matcha from './kk/deep-matcha.png';
-import kk_strawberry from './kk/strawberry.png';
-import kk_golden from './kk/golden.png';
-import kk_cheesecake from './kk/cheesecake.png';
-const PACKS: Record<string, string> = { 'Cheesecake': kk_cheesecake, 'Dark': kk_dark, 'Orange': kk_orange, 'Baskin Robbins': kk_baskin_robbins, 'Wheat Biscuit': kk_wheat_biscuit, 'Gateau Chocolat': kk_gateau_chocolat, 'Double Berry': kk_double_berry, 'Deep Matcha': kk_deep_matcha, 'Strawberry': kk_strawberry, 'Golden': kk_golden };
+import kk0 from './kk/raspberry.webp';
+import kk1 from './kk/dark.webp';
+import kk2 from './kk/caramel.webp';
+import kk3 from './kk/orange.webp';
+import kk4 from './kk/party-ice.webp';
+import kk5 from './kk/golden.webp';
+import kk6 from './kk/sakura.webp';
+import kk7 from './kk/deep-matcha.webp';
+import kk8 from './kk/peach.webp';
+import kk9 from './kk/cheesecake.webp';
+import kk10 from './kk/ocean-salt.webp';
+import kk11 from './kk/strawberry.webp';
+import kk12 from './kk/daifuku.webp';
+import kk13 from './kk/double-berry.webp';
+import kk14 from './kk/apple-cinn.webp';
+import kk15 from './kk/baskin-robbins.webp';
+import kk16 from './kk/ruby-nuts.webp';
+import kk17 from './kk/gateau-chocolat.webp';
+import kk18 from './kk/iyokan.webp';
+import kk19 from './kk/wheat-biscuit.webp';
+import kk20 from './kk/nuts-cran.webp';
+import kk21 from './kk/white.webp';
+import kk22 from './kk/onsen.webp';
+import kk23 from './kk/straw-milk.webp';
+import kk24 from './kk/yogurt.webp';
+const PACKLIST: string[] = [kk0, kk1, kk2, kk3, kk4, kk5, kk6, kk7, kk8, kk9, kk10, kk11, kk12, kk13, kk14, kk15, kk16, kk17, kk18, kk19, kk20, kk21, kk22, kk23, kk24];
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -180,7 +195,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const tw = makeCoquetteWrap(); tw.position.set(0, -1.85, 0); mixed.add(tw);
 
   // ---- KitKat bouquet ----
-  const kDirs = dirsFor([[0, 1], [0.58, 6], [1.08, 11]]);
+  const kDirs = dirsFor([[0, 1], [0.45, 6], [0.9, 10], [1.28, 8]]);
   const foil = new THREE.MeshStandardMaterial({ color: 0xcfd3dc, metalness: 0.7, roughness: 0.35 });
   const stickMat = new THREE.MeshStandardMaterial({ color: 0xc8975a, roughness: 0.8 });
   const BW = 0.5, BH = 0.95, BD = 0.075;
@@ -190,10 +205,10 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const f = FLAVORS[i % FLAVORS.length];
     const pivot = new THREE.Group(); pivot.position.copy(base); kit.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
-    const packUrl = PACKS[f[0]];
+    const packUrl = PACKLIST[i];
     let bw = BW, bh = BH, bd = BD;
     let packTex: THREE.Texture | null = null; let planeRef: THREE.Mesh | null = null;
-    if (packUrl) { packTex = new THREE.TextureLoader().load(packUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const im = t.image as HTMLImageElement; if (planeRef) planeRef.scale.y = (1.3 * im.height / im.width) / 0.66; }); bw = 1.3; bh = 0.9; bd = 0.04; }
+    if (packUrl) { packTex = new THREE.TextureLoader().load(packUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const im = t.image as HTMLImageElement; if (planeRef) planeRef.scale.y = (1.15 * im.height / im.width) / 0.66; }); bw = 1.15; bh = 0.8; bd = 0.04; }
     const yv = d.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.9, 0)).normalize();
     const center = DOME.clone().addScaledVector(d, KR);
     const bottom = center.clone().addScaledVector(yv, -bh / 2);
