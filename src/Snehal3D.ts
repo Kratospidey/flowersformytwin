@@ -113,7 +113,7 @@ function wrapperTex(f: [string, string, string, string]) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-type Bloom = { pivot: THREE.Group; delay: number; seed: number };
+type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3 };
 
 export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' } = {}) {
   const variant = opts.variant ?? 'a';
@@ -182,7 +182,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const head = kind === 'rose' ? makeRose(roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
-    blooms.push({ pivot, delay: 0.2 + i * 0.07, seed: i });
+    blooms.push({ pivot, delay: 0.2 + i * (variant === 'a' ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone() });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
@@ -191,7 +191,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     for (let k = 0; k < (sv ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
       for (let q = 0; q < 9 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
-    inst.count = c; grp.add(inst); blooms.push({ pivot, delay: 1.0, seed: 77 }); }
+    inst.count = c; grp.add(inst); blooms.push({ pivot, delay: variant === 'a' ? 1.5 : 1.0, seed: 77, grow: true } as Bloom); }
   const tw = makeCoquetteWrap(); tw.position.set(0, -1.85, 0); mixed.add(tw);
 
   // ---- KitKat bouquet ----
@@ -222,7 +222,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     bar.quaternion.copy(q); bar.position.copy(center);
     if (!packTex) [-1, 1].forEach((s) => { const cr = new THREE.Mesh(crimpGeo, foil); cr.position.set(0, s * (BH / 2), 0); bar.add(cr); });
     group.add(bar);
-    blooms.push({ pivot, delay: 0.3 + i * 0.07, seed: 40 + i });
+    blooms.push({ pivot, delay: 0.3 + i * (variant === 'a' ? 0.1 : 0.07), seed: 40 + i, grow: true } as Bloom);
   });
   const tw2 = makeCoquetteWrap(0xf2536f, 0xfff3f6); tw2.position.set(0, -1.85, 0); kit.add(tw2);
 
@@ -266,13 +266,17 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const t = opts.freezeAt ?? (reduce ? 99 : (now - t0) / 1000);
     mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
     blooms.forEach((b, i) => {
-      const g = Math.max(0.001, elastic((t - b.delay) / 1.6)); b.pivot.scale.setScalar(g);
+      if (variant === 'a' && (b.head || b.grow)) {
+        const p = Math.min(1, Math.max(0, (t - b.delay) / 1.4)); const gy = Math.max(0.001, 1 - Math.pow(1 - p, 3)); const gx = Math.max(0.001, Math.min(1, p * 3));
+        b.pivot.scale.set(gx, gy, gx);
+        if (b.head && b.hs) { const ho = Math.max(0.001, elastic((t - b.delay - 0.95) / 1.5)); b.head.scale.copy(b.hs).multiplyScalar(ho); }
+      } else { const g = Math.max(0.001, elastic((t - b.delay) / 1.6)); b.pivot.scale.setScalar(g); }
       b.pivot.rotation.z = -mx * (0.1 + (i % 5) * 0.012) + Math.sin(t * 0.9 + b.seed * 0.7) * 0.014;
       b.pivot.rotation.x = my * 0.05 + Math.sin(t * 0.7 + b.seed) * 0.008;
     });
     world.rotation.y = Math.sin(t * 0.35) * 0.1 * (1 - ease((t - 8) / 2));
     controls.update(); vhs.uniforms.time.value = opts.freezeAt ? 3.7 : now / 1000; composer.render();
-    if (t > 4.2 && !done) { done = true; onDone(); }
+    if (t > (variant === 'a' ? 5.2 : 4.2) && !done) { done = true; onDone(); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
