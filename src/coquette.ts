@@ -26,18 +26,24 @@ export function makeCoquetteWrap(paper = 0xf6c3d3, fabric = 0xfff4ee, ribbon = 0
   const bandY = -0.02, bandR = rB + ((bandY + 0.55) / H) * (rT - rB) + 0.03;
   const band = new THREE.Mesh(new THREE.CylinderGeometry(bandR + 0.02, bandR - 0.015, 0.1, 48, 1, true), satin); band.material.side = THREE.DoubleSide; band.position.y = bandY; g.add(band);
   // bow: flat satin wings and notched tails (shape geometry, not tubes)
-  const bow = new THREE.Group(); bow.position.set(0, bandY + 0.02, bandR + 0.04); bow.scale.setScalar(1.3);
-  const wingShape = new THREE.Shape(); wingShape.moveTo(0, 0); wingShape.bezierCurveTo(0.12, 0.2, 0.34, 0.26, 0.42, 0.15); wingShape.bezierCurveTo(0.47, 0.05, 0.46, -0.1, 0.4, -0.17); wingShape.bezierCurveTo(0.3, -0.2, 0.12, -0.1, 0, 0);
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.015, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 16 });
-  const tailShape = new THREE.Shape(); tailShape.moveTo(-0.045, 0); tailShape.lineTo(0.045, 0); tailShape.lineTo(0.06, -0.5); tailShape.lineTo(0, -0.43); tailShape.lineTo(-0.06, -0.5); tailShape.closePath();
-  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.01, bevelEnabled: false });
+  const bow = new THREE.Group(); bow.position.set(0, bandY + 0.02, bandR + 0.04); bow.scale.setScalar(1.15);
+  // classic two-loop bow: each loop is an open ribbon ring (hole in the middle), no filler
+  const loop = (hole: number) => {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(0.08, 0.3, 0.38, 0.36, 0.5, 0.18); sh.bezierCurveTo(0.58, 0.04, 0.56, -0.14, 0.46, -0.22); sh.bezierCurveTo(0.3, -0.3, 0.08, -0.14, 0, 0);
+    const h = new THREE.Path(); const c = [0.3, 0.08];
+    const pts: [number, number][] = []; for (let i = 0; i < 24; i++) { const t = (i / 24) * Math.PI * 2; pts.push([c[0] + Math.cos(t) * 0.15 * hole, c[1] + Math.sin(t) * 0.085 * hole * (1 + 0.25 * Math.cos(t))]); }
+    h.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach((p) => h.lineTo(p[0], p[1])); h.closePath(); sh.holes.push(h);
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 20 });
+  };
+  const wingGeo = loop(1);
+  const tailShape = new THREE.Shape(); tailShape.moveTo(-0.05, 0); tailShape.lineTo(0.05, 0); tailShape.bezierCurveTo(0.07, -0.2, 0.08, -0.35, 0.09, -0.52); tailShape.lineTo(0, -0.43); tailShape.lineTo(-0.09, -0.52); tailShape.bezierCurveTo(-0.08, -0.35, -0.07, -0.2, -0.05, 0);
+  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 });
   const satin2 = satin.clone(); satin2.side = THREE.DoubleSide;
   [-1, 1].forEach((s) => {
-    const w = new THREE.Mesh(wingGeo, satin2); w.scale.x = s; w.rotation.z = s * 0.1; w.position.z = 0.01; bow.add(w);
-    const inner = new THREE.Mesh(wingGeo, white); inner.scale.set(s * 0.4, 0.28, 1); inner.position.set(s * 0.07, 0.01, 0.032); inner.rotation.z = s * 0.1; bow.add(inner);
-    const t = new THREE.Mesh(tailGeo, satin2); t.position.set(s * 0.06, -0.02, 0.0); t.rotation.z = s * 0.22; bow.add(t);
+    const t = new THREE.Mesh(tailGeo, satin2); t.position.set(s * 0.05, -0.04, -0.005); t.rotation.z = s * 0.28; bow.add(t);
+    const w = new THREE.Mesh(wingGeo, satin2); w.scale.x = s; w.rotation.z = s * 0.12; w.position.z = 0.012; bow.add(w);
   });
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), satin); knot.scale.set(1.1, 1.0, 0.8); knot.position.set(0, 0, 0.025); bow.add(knot);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), satin); knot.scale.set(1.15, 1.0, 0.75); knot.position.set(0, 0, 0.04); bow.add(knot);
   g.add(bow);
   // pearls along the top edge
   const pearl = new THREE.MeshStandardMaterial({ color: 0xfffaf5, roughness: 0.2, metalness: 0.2 });
