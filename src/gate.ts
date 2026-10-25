@@ -1,5 +1,5 @@
 import data from './gate-data.json';
-export type Entry = { q2: string; ph: string; sign: string; v: 'l' | 'a' | 'b' | 'c' | 'd'; mode: 'exact' | 'contains'; ans: string[] };
+export type Entry = { q2: string; ph: string; sign: string; v: 'l' | 'a' | 'b' | 'c' | 'd' | 'e'; mode: 'exact' | 'contains'; ans: string[] };
 export const norm = (a: string) => a.trim().toLowerCase().replace(/[^a-z]/g, '');
 const enc = new TextEncoder();
 export async function unlock(name: string): Promise<Entry | null> {

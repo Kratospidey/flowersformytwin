@@ -130,5 +130,34 @@ export function makeFlowerKit() {
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.2, 4), pod); st.position.set(Math.sin(a) * r, 0.2, Math.cos(a) * r); st.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); head.add(st); }
     return head;
   };
-  return { makeLily, makeTulip, makeLotus };
+  const sunTex = tex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffd21f'); gr.addColorStop(0.6, '#ffbf0a'); gr.addColorStop(1, '#d98a00');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(150,80,0,0.3)'; g.lineWidth = 1.5;
+    for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(w / 2 + i * 4, h); g.lineTo(w / 2 + i * 10, h * 0.05); g.stroke(); }
+  });
+  const discTex = tex((g, w, h) => {
+    g.fillStyle = '#3a1d08'; g.fillRect(0, 0, w, h);
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); rg.addColorStop(0, '#2a1204'); rg.addColorStop(0.55, '#4b2a0c'); rg.addColorStop(0.85, '#7a4a14'); rg.addColorStop(1, '#a8741f');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) { const a = i * 2.39996, r = Math.sqrt(i / 420) * w * 0.47; g.fillStyle = i % 3 ? 'rgba(20,8,0,0.55)' : 'rgba(210,150,50,0.45)'; g.beginPath(); g.arc(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 2 + r * 0.012, 0, 7); g.fill(); }
+  }, 256, 256);
+  const sunMat = new THREE.MeshStandardMaterial({ map: sunTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0xffa800), emissiveIntensity: 0.06 });
+  const sunGeos = [lotusPetalGeo(0.62, 0.11, 0.25, -0.45), lotusPetalGeo(0.56, 0.1, 0.3, -0.3)];
+  const discMat = new THREE.MeshStandardMaterial({ map: discTex, roughness: 0.85 });
+  const makeSunflower = () => {
+    const head = new THREE.Group();
+    [[17, 1.3, 0, 0.0], [17, 1.15, 1, 0.18]].forEach(([n, tl, gi, off], ri) => {
+      for (let q = 0; q < (n as number); q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / (n as number)) * Math.PI * 2 + (off as number);
+        const tilt = new THREE.Group(); tilt.position.set(0, ri * 0.02, 0.2); tilt.rotation.x = (tl as number) + ((q % 3) - 1) * 0.06;
+        const m = new THREE.Mesh(sunGeos[gi as number], sunMat); tilt.add(m); piv.add(tilt); head.add(piv);
+      }
+    });
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.1, 28), [discMat, discMat, new THREE.MeshStandardMaterial({ color: 0x4a7a2a }).clone()].map((x, i) => i === 0 ? new THREE.MeshStandardMaterial({ color: 0x5a3510, roughness: 0.9 }) : x)[0]);
+    disc.position.y = 0.03; head.add(disc);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.27, 28), discMat); top.rotation.x = -Math.PI / 2; top.position.y = 0.085; head.add(top);
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower };
 }
