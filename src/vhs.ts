@@ -22,7 +22,7 @@ export const VHSShader = {
       float bot=smoothstep(0.05,0.0,uv.y);
       uv.x+=bot*sin(uv.y*60.0+time*20.0)*0.005;
       // chromatic aberration + horizontal colour bleed
-      float ca=0.0022+band*0.004;
+      float ca=0.0013+band*0.004;
       vec3 c;
       c.r=texture2D(tDiffuse,uv+vec2(ca,0.0)).r;
       c.g=texture2D(tDiffuse,uv).g;
@@ -31,10 +31,10 @@ export const VHSShader = {
       c=mix(c,bleed,0.28);
       // tape tone: soft desat, warm lift
       float l=dot(c,vec3(0.299,0.587,0.114));
-      c=mix(vec3(l),c,0.88);
-      c*=vec3(1.05,0.98,1.02);
+      c=mix(vec3(l),c,1.25);
+      c*=vec3(1.06,1.0,1.05);
       // scanlines
-      float sl=0.9+0.1*sin(uv.y*res.y*3.14159);
+      float sl=0.94+0.06*sin(uv.y*res.y*3.14159);
       c*=sl;
       // grain
       float g=hash(uv*res+fract(time)*100.0);
@@ -42,7 +42,7 @@ export const VHSShader = {
       // bottom noise strip
       c+=bot*hash(vec2(floor(uv.x*res.x*0.5),floor(time*30.0)))*0.14;
       // vignette
-      vec2 q=vUv-0.5; float v=1.0-dot(q,q)*1.1;
+      vec2 q=vUv-0.5; float v=1.0-dot(q,q)*0.7;
       c*=clamp(v,0.0,1.0);
       gl_FragColor=vec4(c,1.0);
     }`,

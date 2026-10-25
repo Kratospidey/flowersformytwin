@@ -1,13 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { startBouquet } from './Bouquet3D';
+import { createMusic } from './audio';
 import './style.css';
+
+import wrongClose from './photos/wrong-closeup.png';
+import wrongFull from './photos/wrong-fullbody.png';
+import rightWink from './photos/right-wink.png';
+import rightPillow from './photos/right-pillow.png';
+
+const music = createMusic();
 
 // ---- easy-to-edit copy ----
 const FRIEND = 'Lena';
-const QUESTION = 'what is the one thing only you could get away with saying to me?';
+const QUESTION = 'what is my favorite flower?';
 const SIGN_OFF = 'from your twin';
+// PLACEHOLDER question + accepted answers: swap both once the real ones are decided.
+// An answer counts as right if it contains any of these words (case-insensitive).
+const ACCEPTED = ['rose', 'roses'];
+const WRONG_LINE = "you're not my twin.";
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+const isRight = (ans: string) => { const a = ans.toLowerCase(); return ACCEPTED.some((w) => a.includes(w)); };
 
-type Stage = 'intro' | 'ask' | 'bloom';
+type Stage = 'intro' | 'ask' | 'bloom' | 'wrong';
 
 function Bouquet({ onDone }: { onDone: () => void }) {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -30,6 +44,15 @@ export function App() {
     const [stage, setStage] = useState<Stage>(demo ? 'bloom' : 'intro');
     const [answer, setAnswer] = useState(demo ? 'your cooking is a crime' : '');
     const [done, setDone] = useState(false);
+    const [muted, setMuted] = useState(false);
+    const [photo, setPhoto] = useState(rightWink);
+    const submit = () => {
+        if (!answer.trim()) return;
+        music.start();
+        if (demo || isRight(answer)) { setPhoto(pick([rightWink, rightPillow])); setStage('bloom'); }
+        else { setPhoto(pick([wrongClose, wrongFull])); setStage('wrong'); }
+    };
+    const toggleMute = () => { const m = !muted; setMuted(m); music.setMuted(m); music.start(); };
     const inputRef = useRef<HTMLInputElement>(null);
     useEffect(() => { if (stage === 'ask') setTimeout(() => inputRef.current?.focus(), 900); }, [stage]);
 
@@ -38,14 +61,20 @@ export function App() {
             <p className="l1">intended for</p>
             <h1 className="l2">a special <em>someone</em></h1>
             <p className="l3">(not like that. the best-friend, soulmate, twin kind. relax.)</p>
-            <button className="go" onClick={() => setStage('ask')}>that's me →</button>
+            <button className="go" onClick={() => { music.start(); setStage('ask'); }}>that's me →</button>
         </section>}
         {stage === 'ask' && <div className="screen ask" key="ask">
             <p className="l1">one question first, {FRIEND.toLowerCase()}</p>
             <h2 className="q">{QUESTION}</h2>
-            <input ref={inputRef} className="ans" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="type it here…" maxLength={140} aria-label="Your answer" onKeyDown={(e) => { if (e.key === 'Enter' && answer.trim()) setStage('bloom'); }} />
-            <button className="go" type="button" disabled={!answer.trim()} onClick={() => setStage('bloom')}>say it</button>
+            <input ref={inputRef} className="ans" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="type it here…" maxLength={140} aria-label="Your answer" onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} />
+            <button className="go" type="button" disabled={!answer.trim()} onClick={submit}>say it</button>
         </div>}
+        {stage === 'wrong' && <section className="screen wrong" key="wrong">
+            <img className="kid shake" src={photo} alt="" />
+            <h2 className="nope">{WRONG_LINE}</h2>
+            <p className="l3 on">(you said “{answer.trim()}”. no.)</p>
+            <button className="go on" onClick={() => { setAnswer(''); setStage('ask'); }}>try again</button>
+        </section>}
         {stage === 'bloom' && <section className="screen bloom" key="bloom">
             <Bouquet onDone={() => setDone(true)} />
             <div className="osd tl"><b className="rec">▶</b> PLAY</div>
@@ -55,9 +84,11 @@ export function App() {
                 <p className="said">you said <em>“{answer.trim()}”</em></p>
                 <p className="for">and honestly? <em>correct.</em></p>
             </div>
+            <img className={'kid pop' + (done ? ' on' : '')} src={photo} alt="" />
             <p className={'from' + (done ? ' on' : '')}>{SIGN_OFF}</p>
             <p className={'hint' + (done ? ' on' : '')}>drag to turn · touch a rose</p>
         </section>}
+        <button className="mute" onClick={toggleMute} aria-label={muted ? 'Unmute music' : 'Mute music'}>{muted ? '♪ off' : '♪ on'}</button>
         <div className="vhs" aria-hidden="true" />
     </main>;
 }

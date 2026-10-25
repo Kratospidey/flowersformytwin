@@ -11,30 +11,30 @@ const elastic = (x: number) => { x = clamp(x); return x === 0 || x === 1 ? x : M
 
 // all nine colours the friend likes
 const COLORS: number[] = [
-  0xc4162a, // red
-  0xff6fa8, // pink
-  0xffd23a, // yellow
-  0xb69cf0, // lavender
-  0xff7b1c, // orange
-  0xf7f2ea, // white
-  0x7a1022, // maroon
-  0xffb08c, // peach
-  0x9fd86b, // green
+  0xff1f4b, // red
+  0xff4fa8, // pink
+  0xffe21a, // yellow
+  0xb78cff, // lavender
+  0xff7a00, // orange
+  0xffffff, // white
+  0xc4124a, // maroon (bright, jewel-like)
+  0xffa07a, // peach
+  0x7dff6b, // green
 ];
 
 function petalGeometry(L: number, W: number, cup: number, curl: number, pointy = 0) {
-  const g = new THREE.PlaneGeometry(1, 1, 8, 10);
+  const g = new THREE.PlaneGeometry(1, 1, 12, 14);
   const pos = g.attributes.position as THREE.BufferAttribute;
   const cols: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) + 0.5, v = pos.getY(i) + 0.5;
-    const prof = Math.pow(Math.sin(Math.PI * (0.1 + 0.8 * Math.pow(v, 0.85 + pointy * 0.3))), 0.55 + pointy * 0.5);
-    const w = W * (0.25 + 0.75 * prof) * (pointy ? 1 : 1);
+    const prof = pointy ? Math.pow(Math.sin(Math.PI * (0.1 + 0.8 * Math.pow(v, 1.15))), 1.0) : Math.pow(Math.sin(Math.PI * (0.04 + 0.92 * Math.pow(v, 0.8))), 0.42);
+    const w = W * (pointy ? 0.15 + 0.85 * prof : 0.12 + 0.88 * prof);
     const x = (u - 0.5) * 2 * w;
     const y = v * L;
     const z = -cup * Math.pow((u - 0.5) * 2, 2) * W * (0.4 + v) + curl * Math.pow(v, 3) * L;
     pos.setXYZ(i, x, y, z);
-    const sh = 0.5 + 0.5 * Math.pow(v, 0.7);
+    const sh = Math.min(1, 0.55 + 0.45 * Math.pow(v, 0.55) + 0.1 * Math.abs(u - 0.5) * 2 * v);
     cols.push(sh, sh, sh);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
@@ -53,9 +53,9 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050203);
+  scene.background = new THREE.Color(0x14040f);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
 
   scene.add(new THREE.HemisphereLight(0xffe8f0, 0x1a0a14, 0.9));
@@ -67,30 +67,33 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   world.position.y = -0.1;
 
   // ---------- roses ----------
+  const toonMap = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+  toonMap.minFilter = THREE.NearestFilter; toonMap.magFilter = THREE.NearestFilter; toonMap.needsUpdate = true;
   const roses: Rose[] = [];
-  const DOME = new THREE.Vector3(0, -0.3, 0);
-  const R = 2.0;
+  const swayPivots: THREE.Group[] = [];
+  const mxs = new Array(28).fill(0), mys = new Array(28).fill(0);
+  const DOME = new THREE.Vector3(0, -0.35, 0);
+  const R = 2.1;
   const dirs: THREE.Vector3[] = [];
   const addDir = (theta: number, phi: number) => dirs.push(new THREE.Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)));
-  addDir(0, 0);
-  for (let i = 0; i < 4; i++) addDir(0.78, 0.35 + i * Math.PI / 2);
-  for (let i = 0; i < 4; i++) addDir(1.22, 0.35 + Math.PI / 4 + i * Math.PI / 2);
-  // colour order spreads the palette so neighbours contrast
-  const order = [0, 5, 4, 1, 3, 2, 6, 7, 8].map((i) => COLORS[i]);
-  const sizes = [1.0, 0.92, 0.92, 0.92, 0.92, 0.84, 0.84, 0.84, 0.84];
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 0.6 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4c9444, roughness: 0.55, side: THREE.DoubleSide, vertexColors: true });
+  const rings: [number, number][] = [[0, 1], [0.45, 6], [0.9, 9], [1.32, 12]];
+  rings.forEach(([th, n], ri) => { for (let i = 0; i < n; i++) addDir(th, (i / n) * Math.PI * 2 + ri * 0.5); });
+  // spread the palette so neighbours differ
+  const order = dirs.map((_, i) => COLORS[(i * 4) % 9]);
+  const sizes = dirs.map((_, i) => (i === 0 ? 0.62 : i < 7 ? 0.58 : i < 16 ? 0.54 : 0.5));
+  const stemMat = new THREE.MeshToonMaterial({ color: 0x57d86e, gradientMap: toonMap, emissive: 0x0b3a12, emissiveIntensity: 0.6 });
+  const leafMat = new THREE.MeshToonMaterial({ color: 0x62e07c, gradientMap: toonMap, side: THREE.DoubleSide, vertexColors: true, emissive: 0x1a7a30, emissiveIntensity: 0.5 });
   const leafGeo = petalGeometry(0.55, 0.2, 0.15, -0.3, 1);
   const petalGeos = [
-    petalGeometry(0.34, 0.2, 0.55, 0.0), petalGeometry(0.44, 0.28, 0.45, 0.1),
-    petalGeometry(0.54, 0.36, 0.35, 0.22), petalGeometry(0.62, 0.44, 0.22, 0.35),
+    petalGeometry(0.36, 0.24, 0.7, 0.0), petalGeometry(0.46, 0.32, 0.55, 0.05),
+    petalGeometry(0.56, 0.4, 0.42, 0.12), petalGeometry(0.64, 0.48, 0.3, 0.2),
   ];
-  const base = new THREE.Vector3(0, -1.7, 0);
+  const base = new THREE.Vector3(0, -1.75, 0);
 
   dirs.forEach((d, i) => {
     const color = order[i];
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.0, side: THREE.DoubleSide, vertexColors: true, emissive: new THREE.Color(color), emissiveIntensity: 0.12 });
-    const group = new THREE.Group(); world.add(group);
+    const mat = new THREE.MeshToonMaterial({ color, gradientMap: toonMap, side: THREE.DoubleSide, vertexColors: true, emissive: new THREE.Color(color), emissiveIntensity: 0.12 });
+    const pivot = new THREE.Group(); pivot.position.copy(base); world.add(pivot); const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group); swayPivots.push(pivot);
     const size = sizes[i] * 0.62;
     const headPos = DOME.clone().addScaledVector(d, R);
     const endPos = headPos.clone().addScaledVector(d, -0.18);
@@ -100,8 +103,8 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     group.add(stem);
     const head = new THREE.Group(); group.add(head);
     head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    const rose: Rose = { group, head, petals: [], curve, stem, leaves: [], delay: 0.2 + i * 0.28, size, hover: 0, pulse: 0, pick: null as any, dir: d, color };
-    const N = 30;
+    const rose: Rose = { group, head, petals: [], curve, stem, leaves: [], delay: 0.15 + i * 0.07, size, hover: 0, pulse: 0, pick: null as any, dir: d, color };
+    const N = 24;
     for (let p = 0; p < N; p++) {
       const k = p / (N - 1);
       const piv = new THREE.Group();
@@ -111,7 +114,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
       const mesh = new THREE.Mesh(petalGeos[Math.min(3, Math.floor(k * 4))], mat);
       mesh.scale.setScalar(size * (0.7 + 0.3 * Math.sin(k * 3)));
       tilt.add(mesh); piv.add(tilt); head.add(piv);
-      rose.petals.push({ piv: tilt, k, closed: 0.04 + 0.2 * k, open: 0.2 + 1.35 * Math.pow(k, 1.15) });
+      rose.petals.push({ piv: tilt, k, closed: 0.06 + 0.2 * k, open: 0.2 + 0.95 * Math.pow(k, 1.1) });
     }
     // little green calyx
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
@@ -135,7 +138,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   // ---------- paper cone ----------
   const coneGroup = new THREE.Group(); coneGroup.position.set(0, -2.2, 0); world.add(coneGroup);
   const ch = 1.85;
-  const cg = new THREE.CylinderGeometry(1.4, 0.06, ch, 64, 10, true);
+  const cg = new THREE.CylinderGeometry(1.6, 0.06, ch, 64, 10, true);
   const cp = cg.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < cp.count; i++) {
     const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
@@ -144,13 +147,13 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     cp.setXYZ(i, x * f, y + (v > 0.99 ? 0.05 * Math.sin(a * 11) : 0), z * f);
   }
   cg.computeVertexNormals();
-  const cone = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xe9d9bd, roughness: 0.92, side: THREE.DoubleSide }));
+  const cone = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xffe3ee, roughness: 0.8, emissive: 0x4a1030, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
   cone.position.y = ch / 2; coneGroup.add(cone);
   // ribbon + bow
-  const ribMat = new THREE.MeshStandardMaterial({ color: 0xe0566e, roughness: 0.35, emissive: 0x3a0a14, side: THREE.DoubleSide });
-  const bow = new THREE.Group(); bow.position.set(0, 1.22, 0.9); coneGroup.add(bow);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.045, 8, 64), ribMat); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0, -0.9); ring.scale.set(1, 1, 1.0); bow.add(ring);
-  const loopGeo = new THREE.TorusGeometry(0.2, 0.05, 10, 32);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0xff3d8b, roughness: 0.3, emissive: 0x6a0a34, side: THREE.DoubleSide });
+  const bow = new THREE.Group(); bow.position.set(0, 1.22, 1.08); coneGroup.add(bow);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.03, 8, 64), ribMat); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0, -1.08); ring.scale.set(1, 1, 1.0); bow.add(ring);
+  const loopGeo = new THREE.TorusGeometry(0.25, 0.05, 12, 36);
   const l1 = new THREE.Mesh(loopGeo, ribMat); l1.position.set(-0.22, 0.05, 0.02); l1.scale.set(1.2, 0.8, 0.6); l1.rotation.z = 0.5; bow.add(l1);
   const l2 = new THREE.Mesh(loopGeo, ribMat); l2.position.set(0.22, 0.05, 0.02); l2.scale.set(1.2, 0.8, 0.6); l2.rotation.z = -0.5; bow.add(l2);
   const knot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), ribMat); knot.position.set(0, 0.03, 0.04); bow.add(knot);
@@ -160,11 +163,11 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   bow.scale.setScalar(0.001);
 
   // baby's breath filler
-  const fillN = 46;
+  const fillN = 90;
   const filler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshStandardMaterial({ color: 0xfff6ee, emissive: 0xfff0e8, emissiveIntensity: 0.6, roughness: 0.6 }), fillN);
   const fpos: THREE.Vector3[] = [];
   for (let i = 0; i < fillN; i++) {
-    const th = Math.random() * 1.45, ph = Math.random() * Math.PI * 2, rr = R + 0.35 + Math.random() * 0.4;
+    const th = Math.random() * 1.45, ph = Math.random() * Math.PI * 2, rr = R + 0.15 + Math.random() * 0.55;
     fpos.push(new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr));
   }
   world.add(filler);
@@ -187,6 +190,51 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   const sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xffc9d8, size: 0.02, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(sparkles);
 
+  // ---------- greenery (leafy collar so the bouquet reads full) ----------
+  const green = new THREE.Group(); green.position.copy(base); world.add(green);
+  const bigLeaf = petalGeometry(1.1, 0.34, 0.12, -0.25, 1);
+  const greenLeaves: { m: THREE.Mesh; d: number }[] = [];
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(bigLeaf, leafMat);
+    const yaw = (i / 26) * Math.PI * 2 + (i % 2) * 0.12;
+    m.rotation.order = 'YXZ';
+    m.rotation.y = yaw; m.rotation.x = 1.15 - (i % 3) * 0.28;
+    m.position.set(0, 1.3 + (i % 3) * 0.12, 0);
+    m.scale.setScalar(0.001);
+    green.add(m); greenLeaves.push({ m, d: 1.6 + i * 0.04 });
+  }
+
+  // ---------- soft glow backdrop + colourful bokeh ----------
+  const mkTex = (inner: string, outer: string) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d')!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  };
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex('rgba(255,90,150,0.55)', 'rgba(255,90,150,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.set(11, 11, 1); glow.position.set(0, 0.3, -3); scene.add(glow);
+  const glow2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex('rgba(255,170,60,0.35)', 'rgba(255,170,60,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow2.scale.set(7, 7, 1); glow2.position.set(-1.5, 1.2, -2.5); scene.add(glow2);
+  const BK = 70; const bkGeo = new THREE.BufferGeometry();
+  const bkPos = new Float32Array(BK * 3), bkCol = new Float32Array(BK * 3), bkSeed: number[] = [];
+  const tmpC = new THREE.Color();
+  for (let i = 0; i < BK; i++) {
+    bkPos[i * 3] = (Math.random() - 0.5) * 9; bkPos[i * 3 + 1] = (Math.random() - 0.5) * 7; bkPos[i * 3 + 2] = -2 + Math.random() * 5;
+    tmpC.setHex(COLORS[i % 9]); bkCol.set([tmpC.r, tmpC.g, tmpC.b], i * 3); bkSeed.push(Math.random() * 10);
+  }
+  bkGeo.setAttribute('position', new THREE.BufferAttribute(bkPos, 3)); bkGeo.setAttribute('color', new THREE.BufferAttribute(bkCol, 3));
+  const bokeh = new THREE.Points(bkGeo, new THREE.PointsMaterial({ size: 0.22, map: mkTex('rgba(255,255,255,0.9)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(bokeh);
+
+  // floating hearts (cute)
+  const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 56); g.bezierCurveTo(4, 36, 6, 10, 24, 12); g.bezierCurveTo(30, 13, 32, 18, 32, 20); g.bezierCurveTo(32, 18, 34, 13, 40, 12); g.bezierCurveTo(58, 10, 60, 36, 32, 56); g.fill(); return new THREE.CanvasTexture(c); })();
+  const HN = 22; const hGeo = new THREE.BufferGeometry(); const hPos = new Float32Array(HN * 3), hCol = new Float32Array(HN * 3), hSeed: number[] = [];
+  const hc = [0xff4fa8, 0xff1f4b, 0xffa07a, 0xb78cff, 0xffe21a];
+  for (let i = 0; i < HN; i++) { hPos[i * 3] = (Math.random() - 0.5) * 8; hPos[i * 3 + 1] = (Math.random() - 0.5) * 6.5; hPos[i * 3 + 2] = -1 + Math.random() * 4; tmpC.setHex(hc[i % 5]); hCol.set([tmpC.r, tmpC.g, tmpC.b], i * 3); hSeed.push(Math.random() * 10); }
+  hGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3)); hGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
+  const hearts = new THREE.Points(hGeo, new THREE.PointsMaterial({ size: 0.26, map: heartTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, alphaTest: 0.2 }));
+  scene.add(hearts);
+
   // ---------- controls + picking ----------
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = true; controls.dampingFactor = 0.07;
@@ -194,7 +242,9 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   controls.target.set(0, -0.05, 0);
 
   const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
-  let hoverIdx = -1; let downX = 0, downY = 0; let lastTouch = 0;
+  let hoverIdx = -1; let mx = 0, my = 0, tmx = 0, tmy = 0;
+  const onWinMove = (e: PointerEvent) => { tmx = (e.clientX / window.innerWidth) * 2 - 1; tmy = (e.clientY / window.innerHeight) * 2 - 1; };
+  window.addEventListener('pointermove', onWinMove); let downX = 0, downY = 0; let lastTouch = 0;
   const pickAt = (cx: number, cy: number) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
@@ -252,11 +302,11 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     const sway = Math.sin(t * 0.9) * 0.012;
 
     roses.forEach((ro, i) => {
-      const g = ease((t - ro.delay) / 2.2);
+      const g = ease((t - ro.delay) / 1.8);
       ro.stem.geometry.setDrawRange(0, Math.floor(g * 48) * 36);
       ro.stem.visible = g > 0.01;
       const tip = ro.curve.getPoint(clamp(g));
-      const bloomP = clamp((t - ro.delay - 1.7) / 2.8);
+      const bloomP = clamp((t - ro.delay - 1.3) / 2.3);
       ro.head.visible = g > 0.05;
       ro.head.position.copy(tip).addScaledVector(ro.dir, 0.18 * ease(g));
       const target = hoverIdx === i ? 1 : 0;
@@ -268,21 +318,38 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
       ro.petals.forEach((p) => {
         const pp = ease(clamp(bloomP * 1.7 - (1 - p.k) * 0.7));
         const open = p.closed + (p.open - p.closed) * pp + 0.12 * ro.hover * p.k + 0.25 * Math.sin(ro.pulse * Math.PI) * p.k;
-        p.piv.rotation.x = open;
+        p.piv.rotation.x = open + Math.sin(t * 2.2 + i * 1.7 + p.k * 7) * 0.03 * bloomP;
       });
       ro.leaves.forEach((l) => {
         const lg = ease((g - l.u) * 4 + 0.05);
         l.m.scale.setScalar(Math.max(0.001, lg * l.s));
       });
     });
-    world.rotation.z = sway; world.rotation.x = Math.sin(t * 0.7) * 0.01;
+    mx += (tmx - mx) * Math.min(1, dt * 3); my += (tmy - my) * Math.min(1, dt * 3);
+    for (let i = 0; i < mxs.length; i++) { const k = Math.min(1, dt * (2.2 + (i % 5) * 0.5)); mxs[i] += (mx - mxs[i]) * k; mys[i] += (my - mys[i]) * k; }
+    swayPivots.forEach((pv, i) => {
+      const ph = i * 0.9;
+      const lag = mxs[i % mxs.length];
+      pv.rotation.z = -lag * 0.16 + Math.sin(t * 1.15 + ph) * 0.04 + Math.sin(t * 0.5) * 0.02;
+      pv.rotation.x = mys[i % mys.length] * 0.07 + Math.cos(t * 0.9 + ph * 1.3) * 0.03;
+    });
+    green.rotation.z = -mx * 0.06 + Math.sin(t * 1.0 + 1) * 0.03;
+    world.rotation.z = sway; world.rotation.y = Math.sin(t * 0.45) * 0.28 + mx * 0.22;
 
     const cg2 = ease((t - 3.3) / 1.5);
     coneGroup.scale.set(Math.max(0.001, cg2), Math.max(0.001, cg2), Math.max(0.001, cg2));
     coneGroup.rotation.y = (1 - cg2) * 1.2;
     const bg = elastic((t - 4.8) / 1.0);
-    bow.scale.setScalar(Math.max(0.001, bg));
+    bow.scale.setScalar(Math.max(0.001, bg * 0.95));
 
+    greenLeaves.forEach((gl, i) => { const gg = ease((t - 2.2 - i * 0.05) / 1.2); gl.m.scale.setScalar(Math.max(0.001, gg * 0.9)); });
+    glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.3); glow2.material.opacity = 0.7 + 0.3 * Math.sin(t * 0.9 + 2);
+    { const bp = bkGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < BK; i++) { bp.setY(i, ((bkPos[i * 3 + 1] + 3.5 + t * (0.1 + (i % 5) * 0.03)) % 7) - 3.5); bp.setX(i, bkPos[i * 3] + Math.sin(t * 0.5 + bkSeed[i]) * 0.3); }
+      bp.needsUpdate = true; (bokeh.material as THREE.PointsMaterial).opacity = 0.85 * clamp((t - 1.0) / 2); }
+    { const hp = hGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < HN; i++) { hp.setY(i, ((hPos[i * 3 + 1] + 3.25 + t * (0.18 + (i % 4) * 0.04)) % 6.5) - 3.25); hp.setX(i, hPos[i * 3] + Math.sin(t * 0.8 + hSeed[i]) * 0.35); }
+      hp.needsUpdate = true; (hearts.material as THREE.PointsMaterial).opacity = clamp((t - 5.5) / 1.5); }
     const fgrow = clamp((t - 5.0) / 1.5);
     for (let i = 0; i < fillN; i++) {
       dummy.position.copy(fpos[i]); dummy.scale.setScalar(Math.max(0.001, fgrow)); dummy.updateMatrix(); filler.setMatrixAt(i, dummy.matrix);
@@ -302,17 +369,17 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     sp.needsUpdate = true;
     (sparkles.material as THREE.PointsMaterial).opacity = 0.9 * clamp((t - 4.5) / 2);
 
-    if (t > 6.0) controls.autoRotate = hoverIdx < 0 && !opts.freezeAt;
+    if (t > 6.0) controls.autoRotate = false;
     controls.update();
     vhs.uniforms.time.value = opts.freezeAt ? 3.7 : now / 1000;
     composer.render();
-    if (t > 6.2 && !done) { done = true; onDone(); }
+    if (t > 6.6 && !done) { done = true; onDone(); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf); window.removeEventListener('resize', resize);
-    canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointermove', onWinMove); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp);
     controls.dispose(); composer.dispose(); renderer.dispose();
   };
 }
