@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { startBouquet } from './Bouquet3D';
 import { startSnehal } from './Snehal3D';
 import { createMusic } from './audio';
+import { startOneko } from './oneko';
 import './style.css';
 
 import wrongClose from './photos/wrong-closeup.png';
@@ -60,6 +61,7 @@ export function App() {
         else { setPhoto(pick([wrongClose, wrongFull])); setStage('wrong'); }
     };
     const toggleMute = () => { const m = !muted; setMuted(m); music.setMuted(m); music.start(); };
+    useEffect(() => startOneko(), []);
     const inputRef = useRef<HTMLInputElement>(null);
     useEffect(() => { if (stage === 'ask') setTimeout(() => inputRef.current?.focus(), 900); }, [stage]);
 

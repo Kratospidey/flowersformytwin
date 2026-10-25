@@ -5,7 +5,9 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { VHSShader } from './vhs';
+import { makeAsciiShader } from './ascii';
 import { petalGeometry } from './Bouquet3D';
+import { makeCoquetteWrap } from './coquette';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -153,7 +155,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
       for (let q = 0; q < 7 && c < n; q++, c++) { dummy.position.copy(ctr).add(new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.32)); dummy.updateMatrix(); inst.setMatrixAt(c, dummy.matrix); } }
     inst.count = c; grp.add(inst); blooms.push({ pivot, delay: 1.0, seed: 77 }); }
-  const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.34, 28, 1, true), twineMat); tw.position.set(0, -1.75, 0); mixed.add(tw);
+  const tw = makeCoquetteWrap(); tw.position.set(0, -1.85, 0); mixed.add(tw);
 
   // ---- KitKat bouquet ----
   const kDirs = dirsFor([[0, 1], [0.58, 6], [1.08, 11]]);
@@ -181,8 +183,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     group.add(bar);
     blooms.push({ pivot, delay: 0.3 + i * 0.07, seed: 40 + i });
   });
-  const tw2 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.34, 28, 1, true), twineMat); tw2.position.set(0, -1.75, 0); kit.add(tw2);
-  const rib = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.04, 8, 28), new THREE.MeshStandardMaterial({ color: 0xd3122b, roughness: 0.5 })); rib.rotation.x = Math.PI / 2; rib.position.set(0, -1.62, 0); kit.add(rib);
+  const tw2 = makeCoquetteWrap(0xf2536f, 0xfff3f6); tw2.position.set(0, -1.85, 0); kit.add(tw2);
 
   // glow + sparkles
   const mkTex = (inner: string, outer: string) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
@@ -199,7 +200,9 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   let mx = 0, my = 0, tmx = 0, tmy = 0;
   const onWinMove = (e: PointerEvent) => { tmx = (e.clientX / window.innerWidth) * 2 - 1; tmy = (e.clientY / window.innerHeight) * 2 - 1; };
   window.addEventListener('pointermove', onWinMove);
-  const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+  const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));  const asciiOn = !/noascii/.test(location.search);
+  const ascii = new ShaderPass(makeAsciiShader() as any); ascii.enabled = asciiOn; composer.addPass(ascii);
+
   const vhs = new ShaderPass(VHSShader as any); composer.addPass(vhs);
 
   const resize = () => {
@@ -212,6 +215,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const dirv = camera.position.clone().sub(controls.target); if (dirv.lengthSq() < 0.01) dirv.set(0, 0.2, 1);
     camera.position.copy(controls.target).add(dirv.normalize().multiplyScalar(dist));
     camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()];
+    ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio()));
   };
   camera.position.set(0, 1.0, 12); resize(); window.addEventListener('resize', resize);
 

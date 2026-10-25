@@ -5,6 +5,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { VHSShader } from './vhs';
+import { makeAsciiShader } from './ascii';
+import { makeCoquetteWrap } from './coquette';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -148,10 +150,9 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     roses.push(rose);
   });
 
-  // raffia twine wrap
-  const twine = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.34, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xc9a36b, roughness: 1, side: THREE.DoubleSide }));
-  twine.position.set(0, -1.75, 0); world.add(twine);
-  const twine2 = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.03, 8, 28), new THREE.MeshStandardMaterial({ color: 0xa57c46, roughness: 1 })); twine2.rotation.x = Math.PI / 2; twine2.position.set(0, -1.62, 0); world.add(twine2);
+  // coquette satin wrap + bow
+  const twine = makeCoquetteWrap(); twine.position.set(0, -1.85, 0); twine.scale.setScalar(0.001); world.add(twine);
+  const twine2 = new THREE.Group();
 
   // baby's breath filler: wiry sprays tucked between the roses
   const fillPivot = new THREE.Group(); fillPivot.position.copy(base); world.add(fillPivot);
@@ -281,6 +282,8 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
   // ---------- post: VHS ----------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  const asciiOn = !/noascii/.test(location.search);
+  const ascii = new ShaderPass(makeAsciiShader() as any); ascii.enabled = asciiOn; composer.addPass(ascii);
   const vhs = new ShaderPass(VHSShader as any);
   composer.addPass(vhs);
 
@@ -293,6 +296,7 @@ export function startBouquet(canvas: HTMLCanvasElement, onDone: () => void, opts
     camera.position.copy(controls.target).add(dirv.normalize().multiplyScalar(dist));
     camera.updateProjectionMatrix();
     vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()];
+    ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio()));
   };
   camera.position.set(0, 1.6, 8.7);
   resize();
