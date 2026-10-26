@@ -10,6 +10,7 @@ const E = [
   { name: 'zainab', q2: 'did you catfish me initially?', ph: 'yes or no…', sign: 'for zainab, from param', v: 'c', mode: 'exact', ans: YES },
   { name: 'snigdha', q2: 'who was late to our first date?', ph: 'your answer…', sign: 'for snigdha, from param', v: 'd', mode: 'exact', ans: ['me', 'i', 'snigdha'] },
   { name: 'devanshi', q2: 'do you love my voice?', ph: 'yes or no…', sign: 'for devanshi, from param', v: 'e', mode: 'exact', ans: YES },
+  { name: 'mahii', q2: "who's the prettiest girl?", ph: 'your answer…', sign: 'for mahii, from param', v: 'b', mode: 'exact', ans: ['me', 'i', 'mahii'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');
