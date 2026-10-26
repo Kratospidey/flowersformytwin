@@ -19,7 +19,7 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 type Stage = 'intro' | 'ask' | 'bloom' | 'wrong';
 
-function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' }) {
+function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' }) {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const m = /[?&]t=(\d+(\.\d+)?)/.exec(location.search);
@@ -43,7 +43,7 @@ export function App() {
     const [answer, setAnswer] = useState(demo ? 'yes' : '');
     const [step, setStep] = useState(1);
     const [entry, setEntry] = useState<Entry | null>(null);
-    const who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' = dm ? (dm[1] as 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g') : entry?.v ?? 'l';
+    const who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' = dm ? (dm[1] as 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h') : entry?.v ?? 'l';
     const [done, setDone] = useState(false);
     const [muted, setMuted] = useState(false);
     const [photo, setPhoto] = useState(rightWink);
