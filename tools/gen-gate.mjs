@@ -17,6 +17,7 @@ const E = [
   { name: 'yapposaurusrex', q2: 'who (or what) do i have a love hate relationship with?', ph: 'your answer…', sign: 'for you, from param', v: 'f', mode: 'exact', ans: ['nmims'] },
   { name: 'monisha', q2: 'why did i text you for the first time?', ph: 'your answer…', sign: 'for monisha, from param', v: 'g', mode: 'contains', ans: ['project hail mary', 'hail mary', 'projecthailmary'] },
   { name: 'janvi', q2: "who's grounded right now?", ph: 'your answer…', sign: 'for janvi, from param', v: 'h', mode: 'exact', ans: ['me', 'i', 'janvi', 'her'] },
+  { name: 'anika', q2: 'what does your dog look like?', ph: 'your answer…', sign: 'for anika, from param', v: 'b', mode: 'contains', ans: ['snowy'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');

@@ -37,7 +37,7 @@ function Timecode() {
 }
 
 export function App() {
-    const dm = import.meta.env.VITE_DEMO ? /demo=(l|a|b|c|d|e|f|g)\b/.exec(location.search) : null;
+    const dm = import.meta.env.VITE_DEMO ? /demo=(l|a|b|c|d|e|f|g|h)\b/.exec(location.search) : null;
     const demo = !!dm;
     const [stage, setStage] = useState<Stage>(demo ? 'bloom' : 'intro');
     const [answer, setAnswer] = useState(demo ? 'yes' : '');
