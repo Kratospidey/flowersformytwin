@@ -159,5 +159,30 @@ export function makeFlowerKit() {
     const top = new THREE.Mesh(new THREE.CircleGeometry(0.27, 28), discMat); top.rotation.x = -Math.PI / 2; top.position.y = 0.085; head.add(top);
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower };
+  const bgTex = tex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ff3fa4'); gr.addColorStop(0.55, '#e0198a'); gr.addColorStop(1, '#a50f66');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,200,230,0.35)'; g.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(w / 2 + i, h); g.quadraticCurveTo(w / 2 + i * 12, h * 0.5, w / 2 + i * 7, h * 0.06); g.stroke(); }
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + rnd() * 0.05})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  });
+  const bgMat = new THREE.MeshStandardMaterial({ map: bgTex, roughness: 0.75, side: THREE.DoubleSide, emissive: new THREE.Color(0xff2a9a), emissiveIntensity: 0.07 });
+  const bgBract = lotusPetalGeo(0.5, 0.3, 0.35, 0.15);
+  const bgTube = new THREE.MeshStandardMaterial({ color: 0xfff6ee, roughness: 0.6 });
+  const makeBougain = () => {
+    const head = new THREE.Group();
+    const clusters: [number, number, number][] = [[0, 0.12, 0], [0.34, -0.05, 0.1], [-0.3, 0.02, -0.12], [0.1, -0.2, 0.3], [-0.12, 0.3, 0.22]];
+    clusters.forEach(([cx, cy, cz], ci) => {
+      const cl = new THREE.Group(); cl.position.set(cx, cy, cz); cl.rotation.set(0.5 * Math.sin(ci * 2.1), ci * 1.3, 0.25 * Math.cos(ci));
+      for (let b = 0; b < 3; b++) {
+        const piv = new THREE.Group(); piv.rotation.y = (b / 3) * Math.PI * 2 + 0.4;
+        const tilt = new THREE.Group(); tilt.rotation.x = 0.85 + 0.12 * ((ci + b) % 3); tilt.position.z = 0.02;
+        const m = new THREE.Mesh(bgBract, bgMat); m.scale.setScalar(0.85 + 0.15 * ((ci * 3 + b) % 3) / 2); tilt.add(m); piv.add(tilt); cl.add(piv);
+        const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.16, 6), bgTube); fl.position.set(Math.sin(piv.rotation.y) * 0.03, 0.09, Math.cos(piv.rotation.y) * 0.03); cl.add(fl);
+      }
+      head.add(cl);
+    });
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain };
 }
