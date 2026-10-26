@@ -11,6 +11,11 @@ const E = [
   { name: 'snigdha', q2: 'who was late to our first date?', ph: 'your answer…', sign: 'for snigdha, from param', v: 'd', mode: 'exact', ans: ['me', 'i', 'snigdha'] },
   { name: 'devanshi', q2: 'do you love my voice?', ph: 'yes or no…', sign: 'for devanshi, from param', v: 'e', mode: 'exact', ans: YES },
   { name: 'mahii', q2: "who's the prettiest girl?", ph: 'your answer…', sign: 'for mahii, from param', v: 'b', mode: 'exact', ans: ['me', 'i', 'mahii'] },
+  { name: 'gauri', q2: 'who (or what) do i have a love hate relationship with?', ph: 'your answer…', sign: 'for you, from param', v: 'f', mode: 'exact', ans: ['nmims'] },
+  { name: 'gaurvi', q2: 'who (or what) do i have a love hate relationship with?', ph: 'your answer…', sign: 'for you, from param', v: 'f', mode: 'exact', ans: ['nmims'] },
+  { name: 'simran', q2: 'who (or what) do i have a love hate relationship with?', ph: 'your answer…', sign: 'for you, from param', v: 'f', mode: 'exact', ans: ['nmims'] },
+  { name: 'yapposaurusrex', q2: 'who (or what) do i have a love hate relationship with?', ph: 'your answer…', sign: 'for you, from param', v: 'f', mode: 'exact', ans: ['nmims'] },
+  { name: 'monisha', q2: 'why did i text you for the first time?', ph: 'your answer…', sign: 'for monisha, from param', v: 'g', mode: 'contains', ans: ['project hail mary', 'hail mary', 'projecthailmary'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');
