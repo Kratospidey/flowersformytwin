@@ -115,11 +115,11 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3 };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g';
+  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i';
   const dual = variant === 'd';
-  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h';
+  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -165,7 +165,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain } = makeFlowerKit();
+  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makeJasmine } = makeFlowerKit();
 
   // ---- mixed bouquet: roses, tulips, lilies ----
   const buildMixed = (mixed: THREE.Group, forced?: 'lotus' | 'lily' | 'sunflower' | 'tulip') => {
@@ -176,13 +176,14 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = forced ?? (variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
+    const kind = forced ?? (variant === 'i' ? (i % 2 === 0 ? 'jasmine' : 'lily') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
+    const head = kind === 'jasmine' ? makeJasmine() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 'g' || variant === 'i' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
+    if (kind === 'jasmine') head.scale.setScalar(1.0);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
     if (kind === 'lotus') head.scale.setScalar(0.66);
     if (kind === 'sunflower') head.scale.setScalar(0.95);

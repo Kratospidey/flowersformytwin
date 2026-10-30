@@ -19,7 +19,7 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 type Stage = 'intro' | 'ask' | 'bloom' | 'wrong';
 
-function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' }) {
+function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' }) {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const m = /[?&]t=(\d+(\.\d+)?)/.exec(location.search);
