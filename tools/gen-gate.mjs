@@ -19,7 +19,6 @@ const E = [
   { name: 'janvi', q2: "who's grounded right now?", ph: 'your answer…', sign: 'for janvi, from param', v: 'h', mode: 'exact', ans: ['me', 'i', 'janvi', 'her'] },
   { name: 'anika', q2: 'what does your dog look like?', ph: 'your answer…', sign: 'for anika, from param', v: 'b', mode: 'contains', ans: ['snowy'] },
   { name: 'manas', q2: "Who's my fav trans guy?", ph: 'your answer…', sign: 'for manas, from param', v: 'l', mode: 'exact', ans: ['me', 'manas', 'i'] },
-  { name: 'shreya', q2: 'Whose man boobs do you like?', ph: 'your answer…', sign: 'for shreya, from param', v: 'i', mode: 'exact', ans: ['param'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');

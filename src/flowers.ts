@@ -184,25 +184,5 @@ export function makeFlowerKit() {
     });
     return head;
   };
-  const jasPetal = lilyPetalGeo(0.62, 0.17, 0.12);
-  const jasMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, map: lt, roughness: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff8ea), emissiveIntensity: 0.1 });
-  const jasTube = new THREE.MeshStandardMaterial({ color: 0xf6efd8, roughness: 0.6 });
-  const jasCenter = new THREE.MeshStandardMaterial({ color: 0xf2d56a, roughness: 0.6 });
-  const makeJasmine = () => {
-    const head = new THREE.Group();
-    const spots: [number, number, number, number][] = [[0, 0, 0, 1], [0.5, -0.12, 0.1, 0.8], [-0.46, -0.08, -0.12, 0.85], [0.08, -0.3, 0.42, 0.75], [-0.1, 0.22, 0.38, 0.7]];
-    spots.forEach(([x, y, z, s], k) => {
-      const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.set(0.35 * Math.sin(k * 2.3), k * 1.1, 0.2 * Math.cos(k)); f.scale.setScalar(s);
-      for (let p = 0; p < 5; p++) {
-        const piv = new THREE.Group(); piv.rotation.y = p * (Math.PI * 2 / 5) + k * 0.4;
-        const tilt = new THREE.Group(); tilt.position.z = 0.03; tilt.rotation.x = 1.25;
-        const m = new THREE.Mesh(jasPetal, jasMat); tilt.add(m); piv.add(tilt); f.add(piv);
-      }
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.3, 8), jasTube); tube.position.y = -0.14; f.add(tube);
-      const ctr = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), jasCenter); ctr.position.y = 0.03; f.add(ctr);
-      head.add(f);
-    });
-    return head;
-  };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makeJasmine };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain };
 }
