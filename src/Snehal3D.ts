@@ -115,11 +115,11 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3 };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g';
+  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i';
   const dual = variant === 'd';
-  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h';
+  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -176,7 +176,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = forced ?? (variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
+    const kind = forced ?? (variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
