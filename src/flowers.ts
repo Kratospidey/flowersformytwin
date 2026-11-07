@@ -77,7 +77,25 @@ const stamenMat = new THREE.MeshStandardMaterial({ color: 0xf2f0d8, roughness: 0
 const antherMat = new THREE.MeshStandardMaterial({ color: 0xa8470f, roughness: 0.8 });
 const pistilMat = new THREE.MeshStandardMaterial({ color: 0x9bc86a, roughness: 0.6 });
 
-export function makeFlowerKit() {
+export type PetalBloom = {
+  tilt: THREE.Group;
+  closedAngle: number;
+  openAngle: number;
+  delay: number;
+};
+
+export function makeFlowerKit(animatePetals = false) {
+  const petalBlooms = new WeakMap<THREE.Group, PetalBloom[]>();
+  const addPetalBloom = (head: THREE.Group, tilt: THREE.Group, closedAngle: number, delay: number) => {
+    if (!animatePetals) return;
+    let petals = petalBlooms.get(head);
+    if (!petals) {
+      petals = [];
+      petalBlooms.set(head, petals);
+    }
+    petals.push({ tilt, closedAngle, openAngle: tilt.rotation.x, delay });
+  };
+
   const lt = lilyTex(), tt = tulipTex();
   const lg = lilyPetalGeo(1.0, 0.3, 0.75), tg = tulipPetalGeo(0.95, 0.3, 0.06);
   const lilyMat = (c: number, m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(m), map: lt, roughness: 0.42, side: THREE.DoubleSide, emissive: new THREE.Color(c), emissiveIntensity: 0.05 });
@@ -88,6 +106,7 @@ export function makeFlowerKit() {
       const piv = new THREE.Group(); piv.rotation.y = p * (Math.PI / 3);
       const tilt = new THREE.Group(); tilt.position.z = 0.02; tilt.rotation.x = (0.28 + 0.62 * open) + (p % 2) * 0.1 * open;
       const m = new THREE.Mesh(lg, p % 2 ? b : a); m.scale.set(p % 2 ? 0.82 : 0.95, 0.8, 1); tilt.add(m); piv.add(tilt); head.add(piv);
+      addPetalBloom(head, tilt, -0.45, p % 2 ? 0 : 0.12);
     }
     if (open > 0.5) {
       for (let s = 0; s < 6; s++) {
@@ -184,5 +203,72 @@ export function makeFlowerKit() {
     });
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain };
+
+  // peony: dense layered rosette of cupped petals
+  const peonyGeos = [lotusPetalGeo(1.0, 0.34, 0.85, -0.12), lotusPetalGeo(0.9, 0.3, 0.6, -0.06), lotusPetalGeo(0.72, 0.26, 0.4, 0.0)];
+  const makePeony = (color: number) => {
+    const head = new THREE.Group();
+    const mats = [tulipMat(color, 1), tulipMat(color, 0.95), tulipMat(color, 0.88)];
+    const rings: [number, number, number, number][] = [[10, 1.15, 0, 0], [8, 0.8, 1, 0.06], [6, 0.5, 1, 0.12], [5, 0.28, 2, 0.18]];
+    rings.forEach(([n, tl, gi, lift], ri) => {
+      for (let q = 0; q < n; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / n) * Math.PI * 2 + ri * 0.45;
+        const tilt = new THREE.Group(); tilt.position.set(0, (lift as number) * 0.5, 0.05 - ri * 0.012); tilt.rotation.x = tl as number;
+        const mesh = new THREE.Mesh(peonyGeos[gi as number], mats[ri === 0 ? 0 : ri === 3 ? 2 : 1]); mesh.scale.set(1, 0.92 - ri * 0.04, 1); tilt.add(mesh); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, 0.10, ri * 0.12);
+      }
+    });
+    const cal = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), pistilMat); cal.position.y = -0.02; head.add(cal);
+    return head;
+  };
+  // water lily: wide, nearly flat pointed petals around a yellow centre
+  const wlGeos = [lilyPetalGeo(0.9, 0.16, 0.3), lilyPetalGeo(0.72, 0.14, 0.22)];
+  const makeWaterlily = (color: number) => {
+    const head = new THREE.Group(); const m1 = lilyMat(color, 1), m2 = lilyMat(color, 0.94);
+    const rings: [number, number, number][] = [[13, 1.45, 0], [10, 1.18, 0], [7, 0.85, 1]];
+    rings.forEach(([n, tl, gi], ri) => {
+      for (let q = 0; q < n; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / n) * Math.PI * 2 + ri * 0.33;
+        const tilt = new THREE.Group(); tilt.position.set(0, 0.03 * ri, 0.02); tilt.rotation.x = tl as number;
+        const mesh = new THREE.Mesh(wlGeos[gi as number], ri === 2 ? m2 : m1); tilt.add(mesh); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, -0.2, ri * 0.12);
+      }
+    });
+    const cc = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.1, 12), pod); cc.position.y = 0.08; head.add(cc);
+    for (let s = 0; s < 16; s++) { const a = (s / 16) * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.16, 4), pod);
+      st.position.set(Math.sin(a) * 0.13, 0.1, Math.cos(a) * 0.13); st.rotation.set(Math.cos(a) * 0.55, 0, -Math.sin(a) * 0.55); head.add(st); }
+    return head;
+  };
+  // lily of the valley: arching stalk with hanging white bells and basal leaves
+  const lotvBellGeo = tulipPetalGeo(0.2, 0.105, 0.32);
+  const makeLotv = () => {
+    const head = new THREE.Group();
+    const stemG = new THREE.MeshStandardMaterial({ color: 0x4a7d33, roughness: 0.6 });
+    const bellMat = lilyMat(0xfefef4, 1);
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.1, 0.45, 0), new THREE.Vector3(0.28, 0.75, 0.02), new THREE.Vector3(0.5, 0.9, 0.04)]);
+    head.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.014, 6, false), stemG));
+    const NB = 7;
+    for (let b = 0; b < NB; b++) {
+      const u = 0.34 + b * 0.1;
+      const p = curve.getPoint(u);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.08, 4), stemG);
+      ped.position.set(p.x + 0.03, p.y - 0.03, p.z); ped.rotation.z = 0.6; head.add(ped);
+      const bell = new THREE.Group(); bell.position.set(p.x + 0.06, p.y - 0.09, p.z);
+      for (let q = 0; q < 5; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / 5) * Math.PI * 2;
+        const tilt = new THREE.Group(); tilt.position.y = 0.03; tilt.rotation.x = Math.PI - 0.42;
+        const m = new THREE.Mesh(lotvBellGeo, bellMat); tilt.add(m); piv.add(tilt); bell.add(piv);
+        addPetalBloom(head, tilt, Math.PI - 0.2, b * 0.055);
+      }
+      head.add(bell);
+    }
+    const leafG = lilyPetalGeo(0.65, 0.14, 0.25);
+    const lf = new THREE.MeshStandardMaterial({ color: 0x2f8a3c, roughness: 0.5, side: THREE.DoubleSide });
+    [[0.5, 0.15], [-0.6, 2.6]].forEach(([rz, ry]) => {
+      const m = new THREE.Mesh(leafG, lf); m.rotation.set(0, ry, rz); m.position.y = 0.02; head.add(m);
+    });
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, petalBlooms };
 }

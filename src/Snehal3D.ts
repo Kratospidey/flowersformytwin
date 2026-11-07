@@ -8,7 +8,7 @@ import { VHSShader } from './vhs';
 import { makeAsciiShader } from './ascii';
 import { petalGeometry } from './Bouquet3D';
 import { makeCoquetteWrap } from './coquette';
-import { makeFlowerKit } from './flowers';
+import { makeFlowerKit, type PetalBloom } from './flowers';
 import kk0 from './kk/raspberry.webp';
 import kk1 from './kk/dark.webp';
 import kk2 from './kk/caramel.webp';
@@ -113,13 +113,13 @@ function wrapperTex(f: [string, string, string, string]) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3 };
+type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3; hq?: THREE.Quaternion; petals?: PetalBloom[] };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i';
+  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i' || variant === 's';
   const dual = variant === 'd';
-  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i';
+  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 's';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -165,7 +165,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain } = makeFlowerKit();
+  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, petalBlooms } = makeFlowerKit(variant === 's');
 
   // ---- mixed bouquet: roses, tulips, lilies ----
   const buildMixed = (mixed: THREE.Group, forced?: 'lotus' | 'lily' | 'sunflower' | 'tulip') => {
@@ -176,23 +176,26 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = forced ?? (variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
+    const kind = forced ?? (variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
-    const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : 0));
+    const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : kind === 'lotv' ? 0.35 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], sv && i % 4 === 3 ? 0.45 : 1);
+    const head = kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], variant !== 's' && sv && i % 4 === 3 ? 0.45 : 1);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
+    if (kind === 'peony') head.scale.setScalar(0.62);
+    if (kind === 'wlily') head.scale.setScalar(0.7);
+    if (kind === 'lotv') head.scale.setScalar(1.0);
     if (kind === 'lotus') head.scale.setScalar(0.66);
     if (kind === 'sunflower') head.scale.setScalar(0.95);
     if (kind === 'bougain') head.scale.setScalar(0.8);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
-    blooms.push({ pivot, delay: 0.2 + i * (grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone() });
+    blooms.push({ pivot, delay: 0.2 + i * (variant === 's' ? 0.145 : grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone(), hq: head.quaternion.clone(), petals: petalBlooms.get(head) });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
-    const n = sv ? 760 : 520; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: 0.25 }), n);
+    const n = sv ? 760 : 520; const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x887788, emissiveIntensity: variant === 's' ? 0.07 : 0.25 }), n);
     const dummy = new THREE.Object3D(); let c = 0;
     for (let k = 0; k < (sv ? 90 : 62); k++) { const th = Math.random() * 1.5, ph = Math.random() * 6.28, rr = R + 0.05 + Math.random() * 0.45; const ctr = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * rr, DOME.y + Math.cos(th) * rr, Math.sin(th) * Math.sin(ph) * rr);
       const cv = new THREE.CatmullRomCurve3([base.clone(), base.clone().lerp(ctr, 0.5), ctr]); grp.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.008, 4, false), stemMat));
@@ -258,7 +261,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
     const portrait = camera.aspect < 1;
-    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = 0.6; return; }
+    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = variant === 's' ? 0.32 : 0.6; return; }
     if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.8, 0, 0); kit.position.set(2.6, 0, 0); mixed.scale.setScalar(1.0); }
     const H = portrait ? 10.6 : 5.6, W = portrait ? 5.0 : 12.0;
     const dist = Math.max(H / (2 * 0.344), W / (2 * 0.344 * camera.aspect)) * 1.04;
@@ -269,24 +272,76 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   };
   camera.position.set(0, 1.0, 12); resize(); window.addEventListener('resize', resize);
 
+  const _e = new THREE.Euler(), _q = new THREE.Quaternion(); const sSway = variant === 's';
+  const stemDuration = sSway ? 2.15 : 1.4;
+  const petalDuration = 2.5;
+  const fadeMaterials = new Map<THREE.Group, THREE.Material[]>();
+  if (sSway) {
+    for (const { pivot } of blooms) {
+      if (pivot.parent !== mixed) continue;
+      const copies = new Map<THREE.Material, THREE.Material>();
+      pivot.traverse(object => {
+        if (!(object instanceof THREE.Mesh) || Array.isArray(object.material)) return;
+        const original = object.material;
+        let material = copies.get(original);
+        if (!material) {
+          material = original.clone();
+          copies.set(original, material);
+        }
+        object.material = material;
+      });
+      fadeMaterials.set(pivot, [...copies.values()]);
+    }
+  }
+  const doneAt = sSway
+    ? Math.max(...blooms.flatMap(b => (b.petals ?? []).map(petal => b.delay + stemDuration + petal.delay + petalDuration)))
+    : grow ? 5.2 : 4.2;
   let raf = 0, done = false; const t0 = performance.now();
+  let seraStart: number | undefined;
   const frame = (now: number) => {
-    const t = opts.freezeAt ?? (reduce ? 99 : (now - t0) / 1000);
+    const start = sSway ? (seraStart ?? now) : t0;
+    const t = opts.freezeAt ?? (reduce ? 99 : (now - start) / 1000);
     mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
     blooms.forEach((b, i) => {
-      if (grow && (b.head || b.grow)) {
-        const p = Math.min(1, Math.max(0, (t - b.delay) / 1.4)); const gy = Math.max(0.001, 1 - Math.pow(1 - p, 3)); const gx = Math.max(0.001, Math.min(1, p * 3));
+      if (sSway && b.pivot.parent === mixed) {
+        const elapsed = t - b.delay;
+        const growth = clamp(elapsed / stemDuration);
+        b.pivot.visible = growth > 0;
+        b.pivot.scale.setScalar(growth);
+        const materials = fadeMaterials.get(b.pivot);
+        if (materials) {
+          const opacity = ease(elapsed / 0.65);
+          for (const material of materials) {
+            material.opacity = opacity;
+            material.transparent = opacity < 1;
+          }
+        }
+        if (b.head && b.hs && b.petals) {
+          const sinceStemGrew = elapsed - stemDuration;
+          const swelling = ease(sinceStemGrew / petalDuration);
+          b.head.scale.copy(b.hs).multiplyScalar(THREE.MathUtils.lerp(0.34, 1, swelling));
+          for (const { tilt, closedAngle, openAngle, delay } of b.petals) {
+            const opening = ease((sinceStemGrew - delay) / petalDuration);
+            tilt.rotation.x = THREE.MathUtils.lerp(closedAngle, openAngle, opening);
+            tilt.scale.setScalar(THREE.MathUtils.lerp(0.64, 1, opening));
+          }
+        }
+      } else if (grow && (b.head || b.grow)) {
+        const p = Math.min(1, Math.max(0, (t - b.delay) / stemDuration)); const gy = Math.max(0.001, 1 - Math.pow(1 - p, 3)); const gx = Math.max(0.001, Math.min(1, p * 3));
         b.pivot.scale.set(gx, gy, gx);
         if (b.head && b.hs) { const ho = Math.max(0.001, elastic((t - b.delay - 0.95) / 1.5)); b.head.scale.copy(b.hs).multiplyScalar(ho); }
       } else { const g = Math.max(0.001, elastic((t - b.delay) / 1.6)); b.pivot.scale.setScalar(g); }
-      b.pivot.rotation.z = -mx * (0.1 + (i % 5) * 0.012) + Math.sin(t * 0.9 + b.seed * 0.7) * 0.014;
-      b.pivot.rotation.x = my * 0.05 + Math.sin(t * 0.7 + b.seed) * 0.008;
+      b.pivot.rotation.z = -mx * (0.1 + (i % 5) * 0.012) + Math.sin(t * 0.9 + b.seed * 0.7) * 0.014 + (sSway ? Math.sin(t * 1.7 + b.seed * 1.9) * 0.006 : 0);
+      b.pivot.rotation.x = my * 0.05 + Math.sin(t * 0.7 + b.seed) * (sSway ? 0.01 : 0.008);
+      if (sSway && b.head && b.hq) { _e.set(Math.sin(t * 0.8 + b.seed * 1.3) * 0.035, 0, Math.cos(t * 0.62 + b.seed * 0.9) * 0.028); _q.setFromEuler(_e); b.head.quaternion.copy(b.hq).multiply(_q); }
     });
     world.rotation.y = Math.sin(t * 0.35) * 0.1 * (1 - ease((t - 8) / 2));
     controls.update(); vhs.uniforms.time.value = opts.freezeAt ? 3.7 : now / 1000; composer.render();
-    if (t > (grow ? 5.2 : 4.2) && !done) { done = true; onDone(); }
+    // Start Sera's timeline after the initial render and shader setup.
+    if (sSway && seraStart === undefined) seraStart = performance.now();
+    if (t > doneAt && !done) { done = true; onDone(); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onWinMove); controls.dispose(); composer.dispose(); renderer.dispose(); };
+  return () => { cancelAnimationFrame(raf); for (const materials of fadeMaterials.values()) for (const material of materials) material.dispose(); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onWinMove); controls.dispose(); composer.dispose(); renderer.dispose(); };
 }
