@@ -21,6 +21,7 @@ const E = [
   { name: 'manas', q2: "Who's my fav trans guy?", ph: 'your answer…', sign: 'for manas, from param', v: 'l', mode: 'exact', ans: ['me', 'manas', 'i'] },
   { name: 'shrushti', q2: "Who's mommy's good boy", ph: 'your answer…', sign: 'for shrushti, from param', v: 'i', mode: 'exact', ans: ['param'] },
   { name: 'sera', q2: 'Who loves cats', ph: 'your answer…', sign: 'for Sera, from param', v: 's', mode: 'exact', ans: ['me', 'sera', 'i'] },
+  { name: 'khushi', q2: "Who's the cutest person", ph: 'your answer…', sign: 'for khushi, from param', v: 'k', mode: 'exact', ans: ['khushi'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');

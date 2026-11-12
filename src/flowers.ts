@@ -124,6 +124,7 @@ export function makeFlowerKit(animatePetals = false) {
       const inner = p >= 3; const piv = new THREE.Group(); piv.rotation.y = (p % 3) * (Math.PI * 2 / 3) + (inner ? Math.PI / 3 : 0);
       const tilt = new THREE.Group(); tilt.position.z = inner ? 0.06 : 0.1; tilt.rotation.x = inner ? 0.02 : 0.1;
       const m = new THREE.Mesh(tg, inner ? b : a); m.scale.set(inner ? 0.95 : 1.05, inner ? 1.0 : 0.96, 1); tilt.add(m); piv.add(tilt); head.add(piv);
+      addPetalBloom(head, tilt, -0.35, inner ? 0 : 0.15);
     }
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0x4c7a32, roughness: 0.6 })); cal.position.y = -0.02; head.add(cal);
     return head;
@@ -171,6 +172,7 @@ export function makeFlowerKit(animatePetals = false) {
         const piv = new THREE.Group(); piv.rotation.y = (q / (n as number)) * Math.PI * 2 + (off as number);
         const tilt = new THREE.Group(); tilt.position.set(0, ri * 0.02, 0.2); tilt.rotation.x = (tl as number) + ((q % 3) - 1) * 0.06;
         const m = new THREE.Mesh(sunGeos[gi as number], sunMat); tilt.add(m); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, -0.25, ri * 0.15);
       }
     });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.1, 28), [discMat, discMat, new THREE.MeshStandardMaterial({ color: 0x4a7a2a }).clone()].map((x, i) => i === 0 ? new THREE.MeshStandardMaterial({ color: 0x5a3510, roughness: 0.9 }) : x)[0]);

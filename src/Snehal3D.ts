@@ -115,11 +115,11 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3; hq?: THREE.Quaternion; petals?: PetalBloom[] };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i' || variant === 's';
+  const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i' || variant === 's' || variant === 'k';
   const dual = variant === 'd';
-  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 's';
+  const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 's' || variant === 'k';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -161,11 +161,16 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       const tilt = new THREE.Group(); tilt.position.set(0, -0.02 + 0.06 * (1 - k), 0.02 + 0.13 * k); tilt.rotation.x = 0.2 + 1.15 * Math.pow(k, 1.1);
       const mesh = new THREE.Mesh(roseGeos[Math.min(3, Math.floor(k * 4))], mats[Math.min(3, Math.floor(k * 4))]);
       mesh.scale.setScalar(size * 0.62 * (0.7 + 0.3 * Math.sin(k * 3))); tilt.add(mesh); piv.add(tilt); head.add(piv);
+      if (variant === 'k') {
+        const petals = petalBlooms.get(head) ?? [];
+        petals.push({ tilt, closedAngle: -0.25, openAngle: tilt.rotation.x, delay: k * 0.25 });
+        petalBlooms.set(head, petals);
+      }
     }
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, petalBlooms } = makeFlowerKit(variant === 's');
+  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, petalBlooms } = makeFlowerKit(variant === 's' || variant === 'k');
 
   // ---- mixed bouquet: roses, tulips, lilies ----
   const buildMixed = (mixed: THREE.Group, forced?: 'lotus' | 'lily' | 'sunflower' | 'tulip') => {
@@ -176,13 +181,13 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = forced ?? (variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
+    const kind = forced ?? (variant === 'k' ? ['rose', 'sunflower', 'tulip', 'lily'][i % 4] : variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : kind === 'lotv' ? 0.35 : 0));
     const endPos = headPos.clone().addScaledVector(d, -0.15);
     mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], variant !== 's' && sv && i % 4 === 3 ? 0.45 : 1);
+    const head = kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(tulCols[i % tulCols.length]) : makeLily(variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], variant !== 's' && variant !== 'k' && sv && i % 4 === 3 ? 0.45 : 1);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
     if (kind === 'peony') head.scale.setScalar(0.62);
     if (kind === 'wlily') head.scale.setScalar(0.7);
@@ -191,7 +196,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     if (kind === 'sunflower') head.scale.setScalar(0.95);
     if (kind === 'bougain') head.scale.setScalar(0.8);
     head.position.copy(endPos); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); group.add(head);
-    blooms.push({ pivot, delay: 0.2 + i * (variant === 's' ? 0.145 : grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone(), hq: head.quaternion.clone(), petals: petalBlooms.get(head) });
+    blooms.push({ pivot, delay: 0.2 + i * (variant === 's' || variant === 'k' ? 0.145 : grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone(), hq: head.quaternion.clone(), petals: petalBlooms.get(head) });
   });
   // light baby's breath
   { const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot); const grp = new THREE.Group(); grp.position.copy(base).multiplyScalar(-1); pivot.add(grp);
@@ -272,7 +277,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   };
   camera.position.set(0, 1.0, 12); resize(); window.addEventListener('resize', resize);
 
-  const _e = new THREE.Euler(), _q = new THREE.Quaternion(); const sSway = variant === 's';
+  const _e = new THREE.Euler(), _q = new THREE.Quaternion(); const sSway = variant === 's' || variant === 'k';
   const stemDuration = sSway ? 2.15 : 1.4;
   const petalDuration = 2.5;
   const fadeMaterials = new Map<THREE.Group, THREE.Material[]>();
@@ -297,9 +302,9 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     ? Math.max(...blooms.flatMap(b => (b.petals ?? []).map(petal => b.delay + stemDuration + petal.delay + petalDuration)))
     : grow ? 5.2 : 4.2;
   let raf = 0, done = false; const t0 = performance.now();
-  let seraStart: number | undefined;
+  let bloomStart: number | undefined;
   const frame = (now: number) => {
-    const start = sSway ? (seraStart ?? now) : t0;
+    const start = sSway ? (bloomStart ?? now) : t0;
     const t = opts.freezeAt ?? (reduce ? 99 : (now - start) / 1000);
     mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
     blooms.forEach((b, i) => {
@@ -337,8 +342,8 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     });
     world.rotation.y = Math.sin(t * 0.35) * 0.1 * (1 - ease((t - 8) / 2));
     controls.update(); vhs.uniforms.time.value = opts.freezeAt ? 3.7 : now / 1000; composer.render();
-    // Start Sera's timeline after the initial render and shader setup.
-    if (sSway && seraStart === undefined) seraStart = performance.now();
+    // Start the continuous bloom timeline after the initial render and shader setup.
+    if (sSway && bloomStart === undefined) bloomStart = performance.now();
     if (t > doneAt && !done) { done = true; onDone(); }
     raf = requestAnimationFrame(frame);
   };
