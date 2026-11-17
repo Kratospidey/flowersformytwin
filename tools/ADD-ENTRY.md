@@ -30,6 +30,8 @@ Variants select the bouquet composition in `src/Snehal3D.ts` (`v` field, `who ==
 | h | tulip / lily alternating |
 | i | lotus / tulip / sunflower rotation |
 | s | peony / lily / water lily / lily-of-the-valley rotation, pink palette, ASCII grain 0.32, continuous 5s+ bloom |
+| k | rose / sunflower / tulip / lily rotation, petal-opening bloom, continuous 5s+ bloom |
+| t | tulip / lily / rose rotation, petal-opening bloom, continuous 5s+ bloom |
 
 Available flower builders (`src/flowers.ts`): `makeLily`, `makeTulip`, `makeLotus`,
 `makeSunflower`, `makeBougain` (bougainvillea), `makePeony`, `makeWaterlily`,
