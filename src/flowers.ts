@@ -272,5 +272,38 @@ export function makeFlowerKit(animatePetals = false) {
     });
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, petalBlooms };
+  const makeDaisy = () => {
+    const head = new THREE.Group();
+    const ray = lotusPetalGeo(0.36, 0.068, 0.22, -0.07);
+    const white = new THREE.MeshStandardMaterial({ color: 0xfffefa, roughness: 0.55, side: THREE.DoubleSide });
+    for (let p = 0; p < 15; p++) {
+      const piv = new THREE.Group(); piv.rotation.y = p * Math.PI * 2 / 15;
+      const tilt = new THREE.Group(); tilt.position.z = 0.085; tilt.rotation.x = 1.43 + (p % 3) * 0.06;
+      tilt.add(new THREE.Mesh(ray, white)); piv.add(tilt); head.add(piv);
+      addPetalBloom(head, tilt, -0.18, (p % 3) * 0.06);
+    }
+    const disc = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 12), new THREE.MeshStandardMaterial({ color: 0xffc21b, roughness: 0.85 }));
+    disc.scale.y = 0.48; disc.position.y = 0.025; head.add(disc);
+    return head;
+  };
+  const makeLavender = () => {
+    const head = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.022, 1.36, 7), new THREE.MeshStandardMaterial({ color: 0x567747 }));
+    stem.position.y = 0.68; head.add(stem);
+    const bud = new THREE.SphereGeometry(1, 8, 6);
+    const violet = [0x7544ba, 0x9860df, 0xb78af4].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+    for (let r = 0; r < 11; r++) {
+      const t = r / 10, size = 1 - 0.42 * t;
+      for (let p = 0; p < 5; p++) {
+        const piv = new THREE.Group(); piv.rotation.y = p * Math.PI * 2 / 5 + r * 0.61;
+        const tilt = new THREE.Group(); tilt.position.y = 0.32 + 1.02 * t + (p % 2) * 0.018; tilt.rotation.x = 0.91 - 0.46 * t;
+        const floret = new THREE.Mesh(bud, violet[(p + r) % 3]);
+        floret.scale.set(0.051, 0.103, 0.051).multiplyScalar(size); floret.position.y = 0.092 * size;
+        tilt.add(floret); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, 0.18, t * 0.22);
+      }
+    }
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, petalBlooms };
 }

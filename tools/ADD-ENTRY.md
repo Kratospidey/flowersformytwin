@@ -32,10 +32,11 @@ Variants select the bouquet composition in `src/Snehal3D.ts` (`v` field, `who ==
 | s | peony / lily / water lily / lily-of-the-valley rotation, pink palette, ASCII grain 0.32, continuous 5s+ bloom |
 | k | rose / sunflower / tulip / lily rotation, petal-opening bloom, continuous 5s+ bloom |
 | t | tulip / lily / rose rotation, petal-opening bloom, continuous 5s+ bloom |
+| u | lily / daisy / lavender rotation, petal-opening bloom, continuous 5s+ bloom |
 
 Available flower builders (`src/flowers.ts`): `makeLily`, `makeTulip`, `makeLotus`,
 `makeSunflower`, `makeBougain` (bougainvillea), `makePeony`, `makeWaterlily`,
-`makeLotv` (lily of the valley), plus `makeRose` (in `Snehal3D.ts`).
+`makeLotv` (lily of the valley), `makeDaisy`, `makeLavender`, plus `makeRose` (in `Snehal3D.ts`).
 
 ## 2. Add one line to `tools/gen-gate.mjs`
 
