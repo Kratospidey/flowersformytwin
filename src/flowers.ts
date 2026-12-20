@@ -330,7 +330,7 @@ export function makeFlowerKit(animatePetals = false) {
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
     g.strokeStyle = gray(0.9); g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h * 0.06); g.lineTo(w / 2, h); g.stroke();
   });
-  const edMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xfffefa).multiplyScalar(m), map: edTex, roughness: 0.56, side: THREE.DoubleSide, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.42 });
+  const edMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf2fbff).multiplyScalar(m), map: edTex, roughness: 0.55, side: THREE.DoubleSide, emissive: new THREE.Color(0xf6fdff), emissiveIntensity: 0.52 });
   const edGeos = [edelweissPetalGeo(0.58, 0.132, 0.44, 0.07), edelweissPetalGeo(0.48, 0.115, 0.4, 0.055)];
   const edHeart = new THREE.MeshStandardMaterial({ color: 0xdfcf74, roughness: 0.95 });
   const edFloret = [0xffd11a, 0xf0b90a, 0xffe667].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, emissive: new THREE.Color(color), emissiveIntensity: 0.12 }));
