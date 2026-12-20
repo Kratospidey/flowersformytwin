@@ -62,6 +62,22 @@ export function edelweissPetalGeo(L: number, W: number, cup: number, curl: numbe
   g.computeVertexNormals(); return g;
 }
 
+// snake's head fritillary tepal: built in bell space, hanging along -Y, bulging out along +Z
+export function fritPetalGeo(L: number, W: number, flare: number, cup: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 12, 26);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    // v = 0 at the neck, 1 at the mouth edge
+    const prof = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.6))), 0.62);
+    const tip = v > 0.86 ? 1 - Math.pow((v - 0.86) / 0.14, 1.5) * 0.8 : 1;
+    const w = W * (0.16 + 0.84 * prof) * tip;
+    const z = flare * L * Math.pow(v, 1.7) - cup * W * e * e * (0.3 + 0.7 * v);
+    p.setXYZ(i, (u - 0.5) * 2 * w, -v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+
 export function lilyPetalGeo(L: number, W: number, curl: number) {
   const g = new THREE.PlaneGeometry(1, 1, 14, 30);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -365,5 +381,53 @@ export function makeFlowerKit(animatePetals = false) {
     }
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, petalBlooms };
+  // snake's head fritillary: nodding bells, purple-maroon with a faint checkerboard, a few white
+  const fritTex = (base: string, light: string, dark: string) => tex((g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const n = 4, cw = w / n, ch = h / n;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      g.globalAlpha = 0.5;
+      g.fillStyle = (r + c) % 2 ? light : dark;
+      g.fillRect(c * cw + 1.5, r * ch + 1.5, cw - 3, ch - 3);
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + rnd() * 0.05})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 3, 0, 7); g.fill(); }
+    const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,0.12)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.22)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  }, 128, 128);
+  const fritPurpleTex = fritTex('#5c2340', '#8c4a72', '#3c1028');
+  const fritWhiteTex = fritTex('#efe7dc', '#dcd2c8', '#c9bdb6');
+  const fritMatP = new THREE.MeshStandardMaterial({ map: fritPurpleTex, roughness: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color(0x6a2545), emissiveIntensity: 0.3 });
+  const fritMatPale = new THREE.MeshStandardMaterial({ color: 0xd9a0bf, map: fritPurpleTex, roughness: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color(0x8a4a6c), emissiveIntensity: 0.22 });
+  const fritMatWhite = new THREE.MeshStandardMaterial({ map: fritWhiteTex, roughness: 0.52, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff3e2), emissiveIntensity: 0.3 });
+  const fritTepals = [fritPetalGeo(0.38, 0.115, 0.22, 0.5), fritPetalGeo(0.30, 0.095, 0.2, 0.5)];
+  const fritNeck = new THREE.MeshStandardMaterial({ color: 0x4d6f3b, roughness: 0.85 });
+  const makeFritillary = (white = false) => {
+    const head = new THREE.Group();
+    const bells = [
+      { a: 0.4, r: 0.05, y: 0.0, s: 1, mat: white ? fritMatWhite : fritMatP, d: 0 },
+      { a: 3.5, r: 0.06, y: -0.07, s: 0.8, mat: white ? fritMatWhite : fritMatPale, d: 0.22 },
+    ];
+    bells.forEach(({ a, r, y, s, mat, d }) => {
+      const piv = new THREE.Group(); piv.position.set(Math.sin(a) * r, y, Math.cos(a) * r); piv.rotation.y = a; head.add(piv);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.12, 5), fritNeck);
+      ped.position.y = -0.055; piv.add(ped);
+      const bell = new THREE.Group(); bell.position.y = -0.11; piv.add(bell);
+      for (let k = 0; k < 6; k++) {
+        const pk = new THREE.Group(); pk.rotation.y = (k / 6) * Math.PI * 2; bell.add(pk);
+        const tilt = new THREE.Group(); tilt.rotation.x = -0.36; pk.add(tilt);
+        const mesh = new THREE.Mesh(fritTepals[0], mat); mesh.scale.setScalar(s); tilt.add(mesh);
+        addPetalBloom(head, tilt, -0.03, d + k * 0.015);
+      }
+      for (let k = 0; k < 6; k++) {
+        const pk = new THREE.Group(); pk.rotation.y = (k / 6) * Math.PI * 2 + Math.PI / 6; bell.add(pk);
+        const tilt = new THREE.Group(); tilt.position.y = -0.012; tilt.rotation.x = -0.3; pk.add(tilt);
+        const mesh = new THREE.Mesh(fritTepals[1], mat); mesh.scale.setScalar(s * 0.9); tilt.add(mesh);
+        addPetalBloom(head, tilt, -0.03, d + 0.05 + k * 0.015);
+      }
+      const nub = new THREE.Mesh(new THREE.SphereGeometry(0.022 * s, 8, 6), fritNeck); nub.position.y = 0.008; bell.add(nub);
+    });
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, makeFritillary, petalBlooms };
 }
