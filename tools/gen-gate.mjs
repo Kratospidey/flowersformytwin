@@ -24,6 +24,8 @@ const E = [
   { name: 'khushi', q2: "Who's the cutest person", ph: 'your answer…', sign: 'for khushi, from param', v: 'k', mode: 'exact', ans: ['khushi'] },
   { name: 'dua', q2: 'who loves tv girl more', ph: 'your answer…', sign: 'for dua, from param', v: 't', mode: 'exact', ans: ['param'] },
   { name: 'bidisha', q2: "Who's the special bday girl", ph: 'your answer…', sign: 'for Bidisha, from param', v: 'u', mode: 'exact', ans: ['me', 'bidisha', 'i'] },
+  { name: 'ezzy', q2: 'What makes param happy', ph: 'your answer…', sign: 'for ezzy, from param', v: 'v', mode: 'exact', ans: ['me', 'i', 'ezzy', 'ezzri'] },
+  { name: 'ezzri', q2: 'What makes param happy', ph: 'your answer…', sign: 'for ezzy, from param', v: 'v', mode: 'exact', ans: ['me', 'i', 'ezzy', 'ezzri'] },
 ];
 const enc = new TextEncoder();
 const b64 = (u) => Buffer.from(u).toString('base64');
@@ -38,3 +40,4 @@ for (const e of E) {
   out.push(b64(all));
 }
 fs.writeFileSync(new URL('../src/gate-data.json', import.meta.url), JSON.stringify(out));
+

@@ -1,5 +1,5 @@
 import data from './gate-data.json';
-export type Entry = { q2: string; ph: string; sign: string; v: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u'; mode: 'exact' | 'contains'; ans: string[] };
+export type Entry = { q2: string; ph: string; sign: string; v: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v'; mode: 'exact' | 'contains'; ans: string[] };
 export const norm = (a: string) => a.trim().toLowerCase().replace(/[^a-z]/g, '');
 const enc = new TextEncoder();
 export async function unlock(name: string): Promise<Entry | null> {
@@ -22,3 +22,4 @@ export function isRight(e: Entry, a: string): boolean {
   if (e.mode === 'exact') return e.ans.includes(norm(a));
   return e.ans.some((w) => a.trim().toLowerCase().includes(w));
 }
+
