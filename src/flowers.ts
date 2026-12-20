@@ -322,15 +322,15 @@ export function makeFlowerKit(animatePetals = false) {
 
   // edelweiss: broad woolly white star petals around a felted yellow heart
   const edTex = tex((g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.5, gray(0.97)); gr.addColorStop(0.88, gray(0.88)); gr.addColorStop(1, gray(0.78));
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.5, gray(1)); gr.addColorStop(0.88, gray(0.96)); gr.addColorStop(1, gray(0.9));
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 340; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = `rgba(255,255,255,${0.18 + rnd() * 0.45})`; g.lineWidth = 0.8 + rnd(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 8, y + (rnd() - 0.5) * 8); g.stroke(); }
-    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(203,202,186,${0.04 + rnd() * 0.11})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 2.4, 0, 7); g.fill(); }
-    const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(180,178,160,0.18)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.10)'); sh.addColorStop(1, 'rgba(180,178,160,0.18)');
+    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(232,231,220,${0.03 + rnd() * 0.08})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 2.4, 0, 7); g.fill(); }
+    const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(226,224,210,0.10)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.16)'); sh.addColorStop(1, 'rgba(226,224,210,0.10)');
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
     g.strokeStyle = gray(0.9); g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h * 0.06); g.lineTo(w / 2, h); g.stroke();
   });
-  const edMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf7f2e4).multiplyScalar(m), map: edTex, roughness: 0.66, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff6e6), emissiveIntensity: 0.3 });
+  const edMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xfffefa).multiplyScalar(m), map: edTex, roughness: 0.56, side: THREE.DoubleSide, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.42 });
   const edGeos = [edelweissPetalGeo(0.58, 0.132, 0.44, 0.07), edelweissPetalGeo(0.48, 0.115, 0.4, 0.055)];
   const edHeart = new THREE.MeshStandardMaterial({ color: 0xdfcf74, roughness: 0.95 });
   const edFloret = [0xffd11a, 0xf0b90a, 0xffe667].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, emissive: new THREE.Color(color), emissiveIntensity: 0.12 }));
