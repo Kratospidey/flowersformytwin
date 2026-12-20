@@ -395,11 +395,11 @@ export function makeFlowerKit(animatePetals = false) {
     const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,0.12)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.22)');
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
   }, 128, 128);
-  const fritPurpleTex = fritTex('#6f2f53', '#bb81a6', '#3f1329');
+  const fritPurpleTex = fritTex('#8a2f5e', '#d0789f', '#4a1335');
   const fritWhiteTex = fritTex('#f6f0e6', '#ffffff', '#c8bab2');
-  const fritMatP = new THREE.MeshStandardMaterial({ map: fritPurpleTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0x9c4574), emissiveIntensity: 0.4 });
-  const fritMatPale = new THREE.MeshStandardMaterial({ color: 0xe6b6d0, map: fritPurpleTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0xb0618a), emissiveIntensity: 0.32 });
-  const fritMatWhite = new THREE.MeshStandardMaterial({ map: fritWhiteTex, roughness: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff7ec), emissiveIntensity: 0.2 });
+  const fritMatP = new THREE.MeshStandardMaterial({ map: fritPurpleTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0x8a2358), emissiveIntensity: 0.34 });
+  const fritMatPale = new THREE.MeshStandardMaterial({ color: 0xe6b6d0, map: fritPurpleTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0xa8437a), emissiveIntensity: 0.28 });
+  const fritMatWhite = new THREE.MeshStandardMaterial({ map: fritWhiteTex, roughness: 0.5, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff3e2), emissiveIntensity: 0.14 });
   const fritTepals = [fritPetalGeo(0.52, 0.15, 0.26, 0.5), fritPetalGeo(0.42, 0.125, 0.24, 0.5)];
   const fritNeck = new THREE.MeshStandardMaterial({ color: 0x4d6f3b, roughness: 0.85 });
   const makeFritillary = (white = false) => {
