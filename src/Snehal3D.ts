@@ -185,18 +185,18 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const kind = forced ?? (variant === 'w' ? 'frit' : variant === 'v' ? ['tulip', 'rose', 'rose'][i % 3] : variant === 'u' ? ['lily', 'daisy', 'lavender'][i % 3] : variant === 't' ? ['tulip', 'lily', 'rose'][i % 3] : variant === 'k' ? ['rose', 'sunflower', 'tulip', 'lily'][i % 4] : variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
-    const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : kind === 'lotv' ? 0.35 : kind === 'frit' ? 0.12 : 0));
-    if (kind === 'frit') headPos.y += 0.34;
+    const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : kind === 'lotv' ? 0.35 : kind === 'frit' ? -0.1 : 0));
+    if (kind === 'frit') headPos.y += 0.16;
     const endPos = headPos.clone().addScaledVector(d, kind === 'frit' ? -0.02 : -0.15);
     if (kind === 'frit') {
       const out0 = new THREE.Vector3(d.x, 0, d.z);
       if (out0.lengthSq() < 0.02) out0.set(0, 0, 0); else out0.normalize();
       const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
       const upv = new THREE.Vector3(0, 1, 0);
-      const rise = b0.clone().addScaledVector(upv, 1.15).addScaledVector(out0, 0.2);
-      const shoulder = endPos.clone().addScaledVector(upv, 0.16).addScaledVector(out0, 0.34);
-      const crest = endPos.clone().addScaledVector(upv, 0.5).addScaledVector(out0, 0.12);
-      const lip = endPos.clone().addScaledVector(upv, 0.34).addScaledVector(out0, -0.06);
+      const rise = b0.clone().addScaledVector(upv, 1.02).addScaledVector(out0, 0.12);
+      const shoulder = endPos.clone().addScaledVector(upv, 0.09).addScaledVector(out0, 0.18);
+      const crest = endPos.clone().addScaledVector(upv, 0.28).addScaledVector(out0, 0.05);
+      const lip = endPos.clone().addScaledVector(upv, 0.19).addScaledVector(out0, -0.03);
       const arch = new THREE.CatmullRomCurve3([b0, rise, shoulder, crest, lip, endPos], false, 'centripetal', 0.5);
       group.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 72, 0.032, 8, false), stemMat));
       [0.26, 0.48].forEach((u, li) => { const m = new THREE.Mesh(leafGeo, leafMat); m.position.copy(arch.getPoint(u)); m.rotation.set(0, i * 1.9 + li * 3.1, 0); m.rotateX(1.0 - li * 0.2); group.add(m); });
