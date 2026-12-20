@@ -48,6 +48,20 @@ export function lotusPetalGeo(L: number, W: number, cup: number, curl: number) {
   g.computeVertexNormals(); return g;
 }
 
+export function edelweissPetalGeo(L: number, W: number, cup: number, curl: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 16, 32);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    const prof = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.82))), 0.55);
+    const tip = v > 0.94 ? 1 - Math.pow((v - 0.94) / 0.06, 1.6) * 0.85 : 1;
+    const w = W * (0.22 + 0.78 * prof) * tip;
+    const z = -cup * W * e * e * (0.55 + 0.45 * v) + curl * Math.pow(v, 2.2) * L + 0.012 * L * Math.sin(v * 10 + e * 1.5) * Math.pow(e, 2) * Math.pow(v, 3);
+    p.setXYZ(i, (u - 0.5) * 2 * w, v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+
 export function lilyPetalGeo(L: number, W: number, curl: number) {
   const g = new THREE.PlaneGeometry(1, 1, 14, 30);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -305,5 +319,51 @@ export function makeFlowerKit(animatePetals = false) {
     }
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, petalBlooms };
+
+  // edelweiss: broad woolly white star petals around a felted yellow heart
+  const edTex = tex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.5, gray(0.97)); gr.addColorStop(0.88, gray(0.88)); gr.addColorStop(1, gray(0.78));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 340; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = `rgba(255,255,255,${0.18 + rnd() * 0.45})`; g.lineWidth = 0.8 + rnd(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 8, y + (rnd() - 0.5) * 8); g.stroke(); }
+    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(203,202,186,${0.04 + rnd() * 0.11})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 2.4, 0, 7); g.fill(); }
+    const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(180,178,160,0.18)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.10)'); sh.addColorStop(1, 'rgba(180,178,160,0.18)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    g.strokeStyle = gray(0.9); g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h * 0.06); g.lineTo(w / 2, h); g.stroke();
+  });
+  const edMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xf7f2e4).multiplyScalar(m), map: edTex, roughness: 0.66, side: THREE.DoubleSide, emissive: new THREE.Color(0xfff2d8), emissiveIntensity: 0.12 });
+  const edGeos = [edelweissPetalGeo(0.58, 0.132, 0.44, 0.07), edelweissPetalGeo(0.48, 0.115, 0.4, 0.055)];
+  const edHeart = new THREE.MeshStandardMaterial({ color: 0xdfcf74, roughness: 0.95 });
+  const edFloret = [0xffd11a, 0xf0b90a, 0xffe667].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, emissive: new THREE.Color(color), emissiveIntensity: 0.12 }));
+  const edFuzz = new THREE.MeshStandardMaterial({ color: 0xe9e7d2, roughness: 0.98 });
+  const makeEdelweiss = () => {
+    const head = new THREE.Group();
+    const outer = edMat(1), inner = edMat(0.96);
+    const rings: [number, number, number, number][] = [[11, 1.3, 0, 0], [9, 1.1, 1, 0.015]];
+    rings.forEach(([n, tl, gi, lift], ri) => {
+      for (let q = 0; q < n; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / n) * Math.PI * 2 + ri * 0.39;
+        const tilt = new THREE.Group(); tilt.position.set(0, lift, 0.03 + 0.02 * ri); tilt.rotation.x = tl + ((q % 3) - 1) * 0.045;
+        const mesh = new THREE.Mesh(edGeos[gi], ri === 0 ? outer : inner);
+        mesh.scale.set(ri === 0 ? 1 : 0.94, ri === 0 ? 1 : 0.9, 1); tilt.add(mesh); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, -0.1, ri * 0.12);
+      }
+    });
+    // felted yellow heart: a shallow cushion of tiny florets ringed by woolly bracts
+    const base = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 12), edFuzz); base.scale.y = 0.34; base.position.y = 0.095; head.add(base);
+    const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 12), edHeart); cushion.scale.y = 0.38; cushion.position.y = 0.125; head.add(cushion);
+    for (let f = 0; f < 46; f++) {
+      const a = f * 2.39996, r = Math.sqrt((f + 0.6) / 46) * 0.122;
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.031, 8, 6), edFloret[f % 3]);
+      fl.position.set(Math.cos(a) * r, 0.168 + 0.03 * (1 - (r / 0.122) * (r / 0.122)), Math.sin(a) * r);
+      fl.scale.y = 0.8; head.add(fl);
+    }
+    const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), new THREE.MeshStandardMaterial({ color: 0x8fa07a, roughness: 0.9 })); calyx.scale.y = 0.7; calyx.position.y = 0.02; head.add(calyx);
+    for (let f = 0; f < 12; f++) {
+      const a = (f / 12) * Math.PI * 2 + 0.2;
+      const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.1, 3), edFuzz);
+      hair.position.set(Math.cos(a) * 0.15, 0.12, Math.sin(a) * 0.15); hair.rotation.set(Math.cos(a) * 0.95, 0, -Math.sin(a) * 0.95); head.add(hair);
+    }
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, petalBlooms };
 }
