@@ -193,10 +193,12 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       if (out0.lengthSq() < 0.02) out0.set(0, 0, 0); else out0.normalize();
       const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
       const upv = new THREE.Vector3(0, 1, 0);
-      const rise = b0.clone().addScaledVector(upv, 1.62).addScaledVector(out0, 0.3);
-      const crest = endPos.clone().addScaledVector(upv, 0.5).addScaledVector(out0, 0.14);
-      const arch = new THREE.CatmullRomCurve3([b0, rise, crest, endPos]);
-      group.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 36, 0.032, 8, false), stemMat));
+      const rise = b0.clone().addScaledVector(upv, 1.15).addScaledVector(out0, 0.2);
+      const shoulder = endPos.clone().addScaledVector(upv, 0.16).addScaledVector(out0, 0.34);
+      const crest = endPos.clone().addScaledVector(upv, 0.5).addScaledVector(out0, 0.12);
+      const lip = endPos.clone().addScaledVector(upv, 0.34).addScaledVector(out0, -0.06);
+      const arch = new THREE.CatmullRomCurve3([b0, rise, shoulder, crest, lip, endPos], false, 'centripetal', 0.5);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 72, 0.032, 8, false), stemMat));
       [0.26, 0.48].forEach((u, li) => { const m = new THREE.Mesh(leafGeo, leafMat); m.position.copy(arch.getPoint(u)); m.rotation.set(0, i * 1.9 + li * 3.1, 0); m.rotateX(1.0 - li * 0.2); group.add(m); });
     } else mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
     const head = kind === 'frit' ? makeFritillary(i % 5 === 3) : kind === 'daisy' ? makeDaisy() : kind === 'lavender' ? makeLavender() : kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : variant === 'v' ? (i % 3 === 2 ? 0x4a6fd4 : 0xff7fae) : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(variant === 'v' ? [0xff8fb8, 0xfff0e0, 0xffb3cf][(i >> 2) % 3] : tulCols[i % tulCols.length]) : makeLily(variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], !sSway && sv && i % 4 === 3 ? 0.45 : 1);
