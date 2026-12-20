@@ -209,7 +209,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     if (kind === 'frit') head.scale.setScalar(1.15);
     head.position.copy(endPos);
     const up = new THREE.Vector3(0, 1, 0);
-    head.quaternion.setFromUnitVectors(up, kind === 'lavender' ? d.clone().lerp(up, 0.78).normalize() : kind === 'frit' ? new THREE.Vector3(0, 0.6, 0).addScaledVector((d.x * d.x + d.z * d.z) > 0.02 ? new THREE.Vector3(d.x, 0, d.z).normalize() : new THREE.Vector3(), -0.85).normalize() : d);
+    head.quaternion.setFromUnitVectors(up, kind === 'lavender' ? d.clone().lerp(up, 0.78).normalize() : kind === 'frit' ? new THREE.Vector3(0, 0.82, 0).addScaledVector((d.x * d.x + d.z * d.z) > 0.02 ? new THREE.Vector3(d.x, 0, d.z).normalize() : new THREE.Vector3(), -0.5).normalize() : d);
     group.add(head);
     blooms.push({ pivot, delay: 0.2 + i * (sSway ? 0.145 : grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone(), hq: head.quaternion.clone(), petals: petalBlooms.get(head) });
   });
