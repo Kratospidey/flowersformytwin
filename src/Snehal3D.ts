@@ -192,8 +192,10 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       const out0 = new THREE.Vector3(d.x, 0, d.z);
       if (out0.lengthSq() < 0.02) out0.set(0, 0, 0); else out0.normalize();
       const b0 = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.14));
-      const crest = endPos.clone().addScaledVector(new THREE.Vector3(0, 1, 0), 0.34).addScaledVector(out0, 0.12);
-      const arch = new THREE.CatmullRomCurve3([b0, b0.clone().lerp(endPos, 0.45).addScaledVector(out0, 0.06), crest, endPos]);
+      const upv = new THREE.Vector3(0, 1, 0);
+      const rise = b0.clone().addScaledVector(upv, 1.62).addScaledVector(out0, 0.3);
+      const crest = endPos.clone().addScaledVector(upv, 0.5).addScaledVector(out0, 0.14);
+      const arch = new THREE.CatmullRomCurve3([b0, rise, crest, endPos]);
       group.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 36, 0.032, 8, false), stemMat));
       [0.26, 0.48].forEach((u, li) => { const m = new THREE.Mesh(leafGeo, leafMat); m.position.copy(arch.getPoint(u)); m.rotation.set(0, i * 1.9 + li * 3.1, 0); m.rotateX(1.0 - li * 0.2); group.add(m); });
     } else mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
