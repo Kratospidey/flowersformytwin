@@ -199,7 +199,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     if (kind === 'edel') head.scale.setScalar(1.18);
     head.position.copy(endPos);
     const up = new THREE.Vector3(0, 1, 0);
-    head.quaternion.setFromUnitVectors(up, kind === 'lavender' ? d.clone().lerp(up, 0.78).normalize() : kind === 'edel' ? d.clone().lerp(up, 0.25).normalize() : d);
+    head.quaternion.setFromUnitVectors(up, kind === 'lavender' ? d.clone().lerp(up, 0.78).normalize() : d);
     group.add(head);
     blooms.push({ pivot, delay: 0.2 + i * (sSway ? 0.145 : grow ? 0.12 : 0.07), seed: i, head, hs: head.scale.clone(), hq: head.quaternion.clone(), petals: petalBlooms.get(head) });
   });
@@ -271,7 +271,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
     const portrait = camera.aspect < 1;
-    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = variant === 's' ? 0.32 : variant === 'w' ? 0.42 : 0.6; return; }
+    if (sv) { mixed.position.set(0, 0, 0); mixed.scale.setScalar(1.12); kit.visible = false; const H1 = 6.4, W1 = 5.8; const d1 = Math.max(H1 / (2 * 0.344), W1 / (2 * 0.344 * camera.aspect)) * 1.04; const dv = camera.position.clone().sub(controls.target); if (dv.lengthSq() < 0.01) dv.set(0, 0.2, 1); camera.position.copy(controls.target).add(dv.normalize().multiplyScalar(d1)); camera.updateProjectionMatrix(); vhs.uniforms.res.value = [w * renderer.getPixelRatio(), h * renderer.getPixelRatio()]; ascii.uniforms.res.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); ascii.uniforms.cell.value = Math.max(4, Math.round(4.5 * renderer.getPixelRatio())); ascii.uniforms.amount.value = variant === 's' ? 0.32 : variant === 'w' ? 0.3 : 0.6; return; }
     if (portrait) { mixed.position.set(0, 2.4, 0); kit.position.set(0, -2.5, 0); mixed.scale.setScalar(0.88); } else { mixed.position.set(-2.8, 0, 0); kit.position.set(2.6, 0, 0); mixed.scale.setScalar(1.0); }
     const H = portrait ? 10.6 : 5.6, W = portrait ? 5.0 : 12.0;
     const dist = Math.max(H / (2 * 0.344), W / (2 * 0.344 * camera.aspect)) * 1.04;
