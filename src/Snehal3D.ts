@@ -115,9 +115,9 @@ function wrapperTex(f: [string, string, string, string]) {
 
 type Bloom = { pivot: THREE.Group; delay: number; seed: number; grow?: boolean; head?: THREE.Object3D; hs?: THREE.Vector3; hq?: THREE.Quaternion; petals?: PetalBloom[] };
 
-export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' } = {}) {
+export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts: { freezeAt?: number; variant?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' } = {}) {
   const variant = opts.variant ?? 'a';
-  const sSway = variant === 's' || variant === 'k' || variant === 't' || variant === 'u' || variant === 'v' || variant === 'w';
+  const sSway = variant === 's' || variant === 'k' || variant === 't' || variant === 'u' || variant === 'v' || variant === 'w' || variant === 'x';
   const sv = variant === 'b' || variant === 'c' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'i' || sSway;
   const dual = variant === 'd';
   const grow = variant === 'a' || dual || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || sSway;
@@ -162,7 +162,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       const tilt = new THREE.Group(); tilt.position.set(0, -0.02 + 0.06 * (1 - k), 0.02 + 0.13 * k); tilt.rotation.x = 0.2 + 1.15 * Math.pow(k, 1.1);
       const mesh = new THREE.Mesh(roseGeos[Math.min(3, Math.floor(k * 4))], mats[Math.min(3, Math.floor(k * 4))]);
       mesh.scale.setScalar(size * 0.62 * (0.7 + 0.3 * Math.sin(k * 3))); tilt.add(mesh); piv.add(tilt); head.add(piv);
-      if (variant === 'k' || variant === 't' || variant === 'v') {
+      if (variant === 'k' || variant === 't' || variant === 'v' || variant === 'x') {
         const petals = petalBlooms.get(head) ?? [];
         petals.push({ tilt, closedAngle: -0.25, openAngle: tilt.rotation.x, delay: k * 0.25 });
         petalBlooms.set(head, petals);
@@ -171,7 +171,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
     const cal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), stemMat); cal.position.y = -0.02; head.add(cal);
     return head;
   };
-  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeFritillary, petalBlooms } = makeFlowerKit(sSway);
+  const { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeFritillary, makeOrchid, petalBlooms } = makeFlowerKit(sSway);
 
   // ---- mixed bouquet: roses, tulips, lilies ----
   const buildMixed = (mixed: THREE.Group, forced?: 'lotus' | 'lily' | 'sunflower' | 'tulip') => {
@@ -182,7 +182,7 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
   const kinds = ['rose', 'tulip', 'rose', 'lily', 'rose', 'tulip', 'rose', 'lily', 'rose'];
   const mixHeads: { head: THREE.Group }[] = [];
   mDirs.forEach((d, i) => {
-    const kind = forced ?? (variant === 'w' ? 'frit' : variant === 'v' ? ['tulip', 'rose', 'rose'][i % 3] : variant === 'u' ? ['lily', 'daisy', 'lavender'][i % 3] : variant === 't' ? ['tulip', 'lily', 'rose'][i % 3] : variant === 'k' ? ['rose', 'sunflower', 'tulip', 'lily'][i % 4] : variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
+    const kind = forced ?? (variant === 'x' ? ['sunflower', 'lily', 'rose', 'orchid'][i % 4] : variant === 'w' ? 'frit' : variant === 'v' ? ['tulip', 'rose', 'rose'][i % 3] : variant === 'u' ? ['lily', 'daisy', 'lavender'][i % 3] : variant === 't' ? ['tulip', 'lily', 'rose'][i % 3] : variant === 'k' ? ['rose', 'sunflower', 'tulip', 'lily'][i % 4] : variant === 's' ? (i % 4 === 0 ? 'peony' : i % 4 === 1 ? 'lily' : i % 4 === 2 ? 'wlily' : 'lotv') : variant === 'i' ? (i % 3 === 0 ? 'lotus' : i % 3 === 1 ? 'tulip' : 'sunflower') : variant === 'h' ? (i % 2 === 0 ? 'tulip' : 'lily') : variant === 'g' ? (i % 2 === 0 ? 'rose' : 'lily') : variant === 'f' ? (i % 2 === 0 ? 'bougain' : 'tulip') : variant === 'e' ? (i % 2 === 0 ? 'sunflower' : 'tulip') : variant === 'c' ? 'tulip' : sv ? 'lily' : i === 0 ? 'lily' : kinds[i % kinds.length]);
     const pivot = new THREE.Group(); pivot.position.copy(base); mixed.add(pivot);
     const group = new THREE.Group(); group.position.copy(base).multiplyScalar(-1); pivot.add(group);
     const headPos = DOME.clone().addScaledVector(d, R + (kind === 'tulip' ? 0.05 : kind === 'lotv' ? 0.35 : kind === 'frit' ? 0.12 : 0));
@@ -199,16 +199,17 @@ export function startSnehal(canvas: HTMLCanvasElement, onDone: () => void, opts:
       group.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 36, 0.032, 8, false), stemMat));
       [0.26, 0.48].forEach((u, li) => { const m = new THREE.Mesh(leafGeo, leafMat); m.position.copy(arch.getPoint(u)); m.rotation.set(0, i * 1.9 + li * 3.1, 0); m.rotateX(1.0 - li * 0.2); group.add(m); });
     } else mkStem(group, endPos, kind === 'rose' ? 0.042 : 0.036, true, i);
-    const head = kind === 'frit' ? makeFritillary(i % 5 === 3) : kind === 'daisy' ? makeDaisy() : kind === 'lavender' ? makeLavender() : kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : variant === 'v' ? (i % 3 === 2 ? 0x4a6fd4 : 0xff7fae) : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(variant === 'v' ? [0xff8fb8, 0xfff0e0, 0xffb3cf][(i >> 2) % 3] : tulCols[i % tulCols.length]) : makeLily(variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], !sSway && sv && i % 4 === 3 ? 0.45 : 1);
+    const head = kind === 'orchid' ? makeOrchid() : kind === 'frit' ? makeFritillary(i % 5 === 3) : kind === 'daisy' ? makeDaisy() : kind === 'lavender' ? makeLavender() : kind === 'peony' ? makePeony(i === 0 ? 0xffb0ca : [0xffa2c0, 0xffc4d6][(i >> 2) % 2]) : kind === 'wlily' ? makeWaterlily([0xffd7e6, 0xffbcd6][(i >> 2) % 2]) : kind === 'lotv' ? makeLotv() : kind === 'bougain' ? makeBougain() : kind === 'sunflower' ? makeSunflower() : kind === 'lotus' ? makeLotus(i % 3 === 1) : kind === 'rose' ? makeRose(variant === 'x' ? 0xf7f2e9 : variant === 'g' ? [0xff9db8, 0xff8dab, 0xffb0c4][i % 3] : variant === 'v' ? (i % 3 === 2 ? 0x4a6fd4 : 0xff7fae) : roseCols[(i * 4) % 9], 0.7 - (i > 7 ? 0.05 : 0)) : kind === 'tulip' ? makeTulip(variant === 'v' ? [0xff8fb8, 0xfff0e0, 0xffb3cf][(i >> 2) % 3] : tulCols[i % tulCols.length]) : makeLily(variant === 'x' ? 0xfff5ec : variant === 's' ? [0xffd9e6, 0xffaec6, 0xfbdcc8, 0xff92ba][(i >> 2) % 4] : variant === 'g' ? [0xfff4ec, 0xffd6df, 0xfff0f3][i % 3] : lilyCols[i % lilyCols.length], !sSway && sv && i % 4 === 3 ? 0.45 : 1);
     if (kind === 'lily') head.scale.setScalar(sv ? 0.7 : 0.72);
     if (kind === 'peony') head.scale.setScalar(0.62);
     if (kind === 'wlily') head.scale.setScalar(0.7);
     if (kind === 'lotv') head.scale.setScalar(1.0);
     if (kind === 'lotus') head.scale.setScalar(0.66);
-    if (kind === 'sunflower') head.scale.setScalar(0.95);
+    if (kind === 'sunflower') head.scale.setScalar(variant === 'x' ? 0.8 : 0.95);
     if (kind === 'bougain') head.scale.setScalar(0.8);
     if (kind === 'edel') head.scale.setScalar(1.18);
     if (kind === 'frit') head.scale.setScalar(1.15);
+    if (kind === 'orchid') head.scale.setScalar(0.95);
     head.position.copy(endPos);
     const up = new THREE.Vector3(0, 1, 0);
     head.quaternion.setFromUnitVectors(up, kind === 'lavender' ? d.clone().lerp(up, 0.78).normalize() : kind === 'frit' ? new THREE.Vector3(0, 0.82, 0).addScaledVector((d.x * d.x + d.z * d.z) > 0.02 ? new THREE.Vector3(d.x, 0, d.z).normalize() : new THREE.Vector3(), -0.5).normalize() : d);

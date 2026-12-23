@@ -430,5 +430,48 @@ export function makeFlowerKit(animatePetals = false) {
     });
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, makeFritillary, petalBlooms };
+  // orchid: phalaenopsis bloom - five broad purple tepals around a small column, with a paler lip
+  const orchTex = tex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.5, gray(0.95)); gr.addColorStop(1, gray(0.74));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = gray(0.82); g.lineWidth = 2;
+    for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w / 2 + i * 15, h * 0.55, w / 2 + i * 9, h * 0.1); g.stroke(); }
+    for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.13})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 2.4, 0, 7); g.fill(); }
+    const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(255,255,255,0.16)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.02)'); sh.addColorStop(1, 'rgba(255,255,255,0.16)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  });
+  const orchGeo = lotusPetalGeo(0.66, 0.46, 0.32, -0.14);
+  const orchSmallGeo = lotusPetalGeo(0.48, 0.34, 0.34, -0.1);
+  const orchLipGeo = lotusPetalGeo(0.26, 0.32, 0.95, 0.2);
+  const orchMat = (m = 1) => new THREE.MeshStandardMaterial({ color: new THREE.Color(0xa855e0).multiplyScalar(m), map: orchTex, roughness: 0.4, side: THREE.DoubleSide, emissive: new THREE.Color(0x8b34c8), emissiveIntensity: 0.3 });
+  const orchLipMat = new THREE.MeshStandardMaterial({ color: 0xf2aef6, map: orchTex, roughness: 0.45, side: THREE.DoubleSide, emissive: new THREE.Color(0xd05ad0), emissiveIntensity: 0.3 });
+  const orchColMat = new THREE.MeshStandardMaterial({ color: 0xf6e6ff, roughness: 0.5 });
+  const makeOrchid = () => {
+    const head = new THREE.Group();
+    const m1 = orchMat(1), m2 = orchMat(0.9);
+    const tepals: [number, number, THREE.BufferGeometry, THREE.Material, number, number][] = [
+      [0, 0.78, orchGeo, m1, 1.0, 0],
+      [Math.PI * 0.66, 0.84, orchSmallGeo, m2, 0.94, 0.06],
+      [-Math.PI * 0.66, 0.84, orchSmallGeo, m2, 0.94, 0.06],
+      [Math.PI * 0.32, 1.18, orchGeo, m1, 1.05, 0.12],
+      [-Math.PI * 0.32, 1.18, orchGeo, m1, 1.05, 0.12],
+    ];
+    tepals.forEach(([ry, tiltX, geo, mat, sc, d]) => {
+      const piv = new THREE.Group(); piv.rotation.y = ry;
+      const tilt = new THREE.Group(); tilt.position.set(0, 0.02, 0.06); tilt.rotation.x = tiltX;
+      const mesh = new THREE.Mesh(geo, mat); mesh.scale.setScalar(sc); tilt.add(mesh); piv.add(tilt); head.add(piv);
+      addPetalBloom(head, tilt, -0.15, d);
+    });
+    const lipPiv = new THREE.Group(); lipPiv.rotation.y = Math.PI;
+    const lip = new THREE.Group(); lip.position.set(0, 0, 0.1); lip.rotation.x = 1.15;
+    lip.add(new THREE.Mesh(orchLipGeo, orchLipMat)); lipPiv.add(lip); head.add(lipPiv);
+    addPetalBloom(head, lip, 0.1, 0.18);
+    [-1, 1].forEach((s) => {
+      const wing = new THREE.Group(); wing.rotation.y = s * 0.5; wing.position.set(s * 0.02, 0.02, 0.09);
+      const wm = new THREE.Mesh(orchLipGeo, orchLipMat); wm.scale.setScalar(0.55); wing.add(wm); head.add(wing);
+    });
+    const col = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), orchColMat); col.scale.set(0.7, 0.9, 1.3); col.position.set(0, 0.05, 0.16); head.add(col);
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, makeFritillary, makeOrchid, petalBlooms };
 }

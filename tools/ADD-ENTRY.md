@@ -35,11 +35,12 @@ Variants select the bouquet composition in `src/Snehal3D.ts` (`v` field, `who ==
 | u | lily / daisy / lavender rotation, petal-opening bloom, continuous 5s+ bloom |
 | v | tulip / pink rose / blue rose rotation, petal-opening bloom, continuous 5s+ bloom |
 | w | all snake's head fritillary: nodding purple-maroon bells with a faint checkerboard, a few white ones, petal-opening bloom, continuous 5s+ bloom |
+| x | sunflower / white rose / white lily / purple orchid rotation, petal-opening bloom, continuous 5s+ bloom |
 
 Available flower builders (`src/flowers.ts`): `makeLily`, `makeTulip`, `makeLotus`,
 `makeSunflower`, `makeBougain` (bougainvillea), `makePeony`, `makeWaterlily`,
 `makeLotv` (lily of the valley), `makeDaisy`, `makeLavender`, `makeEdelweiss`,
-`makeFritillary` (snake's head fritillary), plus `makeRose` (in `Snehal3D.ts`).
+`makeFritillary` (snake's head fritillary), `makeOrchid` (purple phalaenopsis orchid), plus `makeRose` (in `Snehal3D.ts`).
 
 ## 2. Add one line to `tools/gen-gate.mjs`
 
