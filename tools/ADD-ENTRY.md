@@ -36,6 +36,7 @@ Variants select the bouquet composition in `src/Snehal3D.ts` (`v` field, `who ==
 | v | tulip / pink rose / blue rose rotation, petal-opening bloom, continuous 5s+ bloom |
 | w | all snake's head fritillary: nodding purple-maroon bells with a faint checkerboard, a few white ones, petal-opening bloom, continuous 5s+ bloom |
 | x | sunflower / white rose / white lily / purple orchid rotation, petal-opening bloom, continuous 5s+ bloom |
+| y | red rose / white lily alternating, petal-opening bloom, continuous 5s+ bloom |
 
 Available flower builders (`src/flowers.ts`): `makeLily`, `makeTulip`, `makeLotus`,
 `makeSunflower`, `makeBougain` (bougainvillea), `makePeony`, `makeWaterlily`,
