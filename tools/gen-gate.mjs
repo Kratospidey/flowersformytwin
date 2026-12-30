@@ -28,6 +28,7 @@ const E = [
   { name: 'shanaya', q2: 'who does param care the most about', ph: 'your answer…', sign: 'for shanaya, from param', v: 'w', mode: 'exact', ans: ['i', 'me', 'shanaya'] },
   { name: 'shruu', q2: 'who does param want to rob', ph: 'your answer…', sign: 'for shruu, from param', v: 'x', mode: 'exact', ans: ['me', 'i', 'shruu'] },
   { name: 'elizabeth', q2: 'What is your favorite animal', ph: 'your answer…', sign: 'for Elizabeth, from param', v: 'y', mode: 'exact', ans: ['cat', 'cats'] },
+  { name: 'rheyansha', q2: "who's my favourite person to annoy?", ph: 'your answer…', sign: 'for Rheyansha, from param', v: 'z', mode: 'exact', ans: ['me', 'i', 'rheyansha'] },
   { name: 'ezzri', q2: 'What makes param happy', ph: 'your answer…', sign: 'for ezzy, from param', v: 'v', mode: 'exact', ans: ['me', 'i', 'ezzy', 'ezzri'] },
 ];
 const enc = new TextEncoder();

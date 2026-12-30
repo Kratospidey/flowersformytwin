@@ -19,7 +19,7 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 type Stage = 'intro' | 'ask' | 'bloom' | 'wrong';
 
-function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' }) {
+function Bouquet({ onDone, who }: { onDone: () => void; who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z' }) {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const m = /[?&]t=(\d+(\.\d+)?)/.exec(location.search);
@@ -37,13 +37,13 @@ function Timecode() {
 }
 
 export function App() {
-    const dm = import.meta.env.VITE_DEMO ? /demo=(l|a|b|c|d|e|f|g|h|i|s|k|t|u|v|w|x|y)\b/.exec(location.search) : null;
+    const dm = import.meta.env.VITE_DEMO ? /demo=(l|a|b|c|d|e|f|g|h|i|s|k|t|u|v|w|x|y|z)\b/.exec(location.search) : null;
     const demo = !!dm;
     const [stage, setStage] = useState<Stage>(demo ? 'bloom' : 'intro');
     const [answer, setAnswer] = useState(demo ? 'yes' : '');
     const [step, setStep] = useState(1);
     const [entry, setEntry] = useState<Entry | null>(null);
-    const who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' = dm ? (dm[1] as 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y') : entry?.v ?? 'l';
+    const who: 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z' = dm ? (dm[1] as 'l' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 's' | 'k' | 't' | 'u' | 'v' | 'w' | 'x' | 'y') : entry?.v ?? 'l';
     const [done, setDone] = useState(false);
     const [muted, setMuted] = useState(false);
     const [photo, setPhoto] = useState(rightWink);

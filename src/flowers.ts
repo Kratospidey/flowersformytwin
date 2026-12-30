@@ -78,6 +78,22 @@ export function fritPetalGeo(L: number, W: number, flare: number, cup: number) {
   g.computeVertexNormals(); return g;
 }
 
+// marigold petal: a small ruffled fan, narrow at the base, wide and frilled at the tip
+// (built in head space, growing along +Y from the centre)
+export function marigoldPetalGeo(L: number, W: number, cup: number, curl: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 18, 14);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; const e = Math.abs(u - 0.5) * 2;
+    const prof = Math.pow(v, 0.5);
+    const frill = 1 + 0.14 * Math.sin(v * 7.2 + u * 11.5) * v;
+    const w = W * (0.16 + 0.84 * prof) * frill;
+    const z = -cup * W * e * e * (0.45 + 0.55 * v) + curl * Math.pow(v, 2.2) * L + 0.05 * L * Math.sin(u * Math.PI * 4) * Math.pow(v, 1.6);
+    p.setXYZ(i, (u - 0.5) * 2 * w, v * L, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+
 export function lilyPetalGeo(L: number, W: number, curl: number) {
   const g = new THREE.PlaneGeometry(1, 1, 14, 30);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -473,5 +489,34 @@ export function makeFlowerKit(animatePetals = false) {
     const col = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), orchColMat); col.scale.set(0.7, 0.9, 1.3); col.position.set(0, 0.05, 0.16); head.add(col);
     return head;
   };
-  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, makeFritillary, makeOrchid, petalBlooms };
+  // marigold: a dense pompon of ruffled orange petals packed in tight rings
+  const marTex = tex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, gray(1)); gr.addColorStop(0.55, gray(0.94)); gr.addColorStop(1, gray(0.7));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { const x = rnd() * w; g.strokeStyle = gray(0.85 + rnd() * 0.1); g.lineWidth = 1 + rnd() * 2.2; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + (w / 2 - x) * 0.35, h * 0.5, w / 2 + (x - w / 2) * 0.4, 0); g.stroke(); }
+    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.03 + rnd() * 0.09})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 0.8 + rnd() * 2, 0, 7); g.fill(); }
+    const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(120,40,0,0.14)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.12)'); sh.addColorStop(1, 'rgba(120,40,0,0.14)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+  });
+  const marMats = [0xf65c0a, 0xfa8c14, 0xffb62a].map((color) => new THREE.MeshStandardMaterial({ color, map: marTex, roughness: 0.58, side: THREE.DoubleSide, emissive: new THREE.Color(color), emissiveIntensity: 0.2 }));
+  const marGeos = [marigoldPetalGeo(0.3, 0.115, 0.5, 0.08), marigoldPetalGeo(0.24, 0.1, 0.62, 0.14), marigoldPetalGeo(0.17, 0.082, 0.8, 0.2)];
+  const marCalyx = new THREE.MeshStandardMaterial({ color: 0x6f8b39, roughness: 0.9 });
+  const makeMarigold = () => {
+    const head = new THREE.Group();
+    const rings: [number, number, number, number, number][] = [[16, 1.24, 0, 1.0, 0], [15, 1.12, 0.035, 0.99, 0], [14, 0.98, 0.07, 0.96, 1], [12, 0.84, 0.105, 0.92, 1], [11, 0.7, 0.14, 0.87, 1], [9, 0.54, 0.172, 0.8, 2], [7, 0.36, 0.198, 0.72, 2], [5, 0.18, 0.218, 0.62, 2]];
+    rings.forEach(([n, tl, y, sc, gi], ri) => {
+      for (let q = 0; q < n; q++) {
+        const piv = new THREE.Group(); piv.rotation.y = (q / n) * Math.PI * 2 + ri * 0.39;
+        const tilt = new THREE.Group(); tilt.position.set(0, y, 0.018 + 0.009 * ri); tilt.rotation.x = tl + ((q % 3) - 1) * 0.07; tilt.rotation.z = ((q % 4) - 1.5) * 0.045;
+        const mesh = new THREE.Mesh(marGeos[gi], marMats[(ri + (q % 2)) % 3]); mesh.scale.setScalar(sc * (0.94 + 0.12 * ((q * 7 + ri * 3) % 5) / 4));
+        tilt.add(mesh); piv.add(tilt); head.add(piv);
+        addPetalBloom(head, tilt, -0.2, ri * 0.05 + q * 0.004);
+      }
+    });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), marMats[2]); core.scale.y = 0.8; core.position.y = 0.225; head.add(core);
+    for (let f = 0; f < 26; f++) { const a = f * 2.39996, r = Math.sqrt((f + 0.5) / 26) * 0.06; const b = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 6), marMats[f % 3]); b.position.set(Math.cos(a) * r, 0.24 + 0.012 * (1 - r / 0.06), Math.sin(a) * r); head.add(b); }
+    const cal = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), marCalyx); cal.scale.y = 0.72; cal.position.y = 0.005; head.add(cal);
+    return head;
+  };
+  return { makeLily, makeTulip, makeLotus, makeSunflower, makeBougain, makePeony, makeWaterlily, makeLotv, makeDaisy, makeLavender, makeEdelweiss, makeFritillary, makeOrchid, makeMarigold, petalBlooms };
 }
