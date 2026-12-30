@@ -498,7 +498,7 @@ export function makeFlowerKit(animatePetals = false) {
     const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(120,40,0,0.14)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.12)'); sh.addColorStop(1, 'rgba(120,40,0,0.14)');
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
   });
-  const marMats = [0xf65c0a, 0xfa8c14, 0xffb62a].map((color) => new THREE.MeshStandardMaterial({ color, map: marTex, roughness: 0.58, side: THREE.DoubleSide, emissive: new THREE.Color(color), emissiveIntensity: 0.2 }));
+  const marMats = [0xff4b00, 0xff7800, 0xffb000].map((color) => new THREE.MeshStandardMaterial({ color, map: marTex, roughness: 0.58, side: THREE.DoubleSide, emissive: new THREE.Color(color), emissiveIntensity: 0.32 }));
   const marGeos = [marigoldPetalGeo(0.3, 0.115, 0.5, 0.08), marigoldPetalGeo(0.24, 0.1, 0.62, 0.14), marigoldPetalGeo(0.17, 0.082, 0.8, 0.2)];
   const marCalyx = new THREE.MeshStandardMaterial({ color: 0x6f8b39, roughness: 0.9 });
   const makeMarigold = () => {
